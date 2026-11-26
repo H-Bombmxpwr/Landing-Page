@@ -1,7 +1,12 @@
 {# Home-page anatomy figures: four isometric machines that auto-cycle.
    The drawings are generated into partials/anatomy_figs.html by
-   scripts/anatomy/build.mjs; static/js/anatomy.js runs whichever is on show. #}
-<figure class="anat" data-anat data-lyrics-url="{{ url_for('static', filename='data/lyrics.json') }}">
+   scripts/anatomy/build.mjs; static/js/anatomy.js runs whichever is on show.
+
+   Colour toggle: "real" draws every machine in the colours of the real thing
+   (wooden board, blue TI-84, coloured pads, an orange-switched front panel);
+   "theme" draws them in the site's monochrome phosphor palette. #}
+{% set anatomy_palette = "real" %}
+<figure class="anat" data-palette="{{ anatomy_palette }}" data-anat data-lyrics-url="{{ url_for('static', filename='data/lyrics.json') }}">
     <figcaption class="portrait-bar">
         <span class="portrait-dots" aria-hidden="true">&#9679; &#9679; &#9679;</span>
         <span class="portrait-file" data-anat-file>chess/kings.anatomy</span>

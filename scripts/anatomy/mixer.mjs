@@ -12,7 +12,7 @@
 // jog wheel (touch stops the platter, drag scratches, scroll nudges). The
 // meters read the real signal after the crossfader. Audio only runs while the
 // mixer tab is selected.
-import { k, WIDTH, HEIGHT, tools, figure } from "./common.mjs";
+import { k, WIDTH, HEIGHT, tools, figure, mat, materialCss, REAL } from "./common.mjs";
 
 export function build() {
   const CASE = { x: -168, y: -104, w: 336, d: 212, r: 9 };
@@ -29,7 +29,10 @@ export function build() {
   const P = k.fitProjection([...k.boxCorners(CASE, 0, TOP + 12)], WIDTH, HEIGHT, { pad: 22, azimuth: 66, elevation: 43 });
   const { at, S, L, D, byDepth, halo } = tools(P);
   const items = [];
-  const put = (x, y, svg, bias = 0) => items.push([k.depthOf([x, y, TOP], P) + bias, svg]);
+  // every part sits on the brushed-aluminium deck plates or the black mixer panel,
+  // which sets the colour of its printed ticks and the rings round its holes
+  const surfaceOf = (x) => (Math.abs(x) > 80 ? "alu" : "panel");
+  const put = (x, y, svg, bias = 0) => items.push([k.depthOf([x, y, TOP], P) + bias, mat(surfaceOf(x), svg)]);
 
   // ---- knobs ---------------------------------------------------------------------
   const knobs = [];
@@ -39,13 +42,16 @@ export function build() {
       const t = k.radialTicks(x, y, r + 2.4, 11, 5, TOP, [1.0, 1.8], P, (-150 * Math.PI) / 180, (300 * Math.PI) / 180);
       out.push(L(t.minor, { tone: "lo" }), L(t.major, { tone: "mid" }));
     }
-    out.push(S(k.cylinder(x, y, r + 0.9, TOP, 1, P, 32), { tone: "lo" }));
     const h = big ? 7 : 6;
-    out.push(S(k.cylinder(x, y, r, TOP + 1, h - 1.6, P, 36), { tone: "mid" }));
-    out.push(L(k.knurl(x, y, r, TOP + 1.4, TOP + h - 2, encoder ? 40 : 28, P, 0.3), { tone: "lo" }));
-    out.push(S(k.cylinder(x, y, r - 0.7, TOP + h - 1.6, 1.6, P, 36, 0.3), { tone: "hi", crease: "lo" }));
     const zTop = TOP + h;
-    out.push(`<path data-knob="${id}" class="iso-line" data-tone="hi" data-free="start" style="stroke-width:1.1" d="${pointer(x, y, r - 1.4, zTop, value)}"/>`);
+    out.push(mat(
+      "knob",
+      S(k.cylinder(x, y, r + 0.9, TOP, 1, P, 32), { tone: "lo" }),
+      S(k.cylinder(x, y, r, TOP + 1, h - 1.6, P, 36), { tone: "mid" }),
+      L(k.knurl(x, y, r, TOP + 1.4, TOP + h - 2, encoder ? 40 : 28, P, 0.3), { tone: "lo" }),
+      mat(encoder ? "encoder" : big ? "filtercap" : "knobcap", S(k.cylinder(x, y, r - 0.7, TOP + h - 1.6, 1.6, P, 36, 0.3), { tone: "hi", crease: "lo" })),
+      `<path data-knob="${id}" class="iso-line" data-tone="hi" data-free="start" style="stroke-width:1.1" d="${pointer(x, y, r - 1.4, zTop, value)}"/>`,
+    ));
     knobs.push({ id, x, y, r: r - 1.4, z: zTop, value });
     put(x, y, ctl ? `<g data-ctl="${ctl}" data-id="${id}">${out.join("")}</g>` : out.join(""));
   }
@@ -55,18 +61,18 @@ export function build() {
   }
 
   // ---- buttons and pads -------------------------------------------------------------
-  function button(x, y, w, d, { h = 1.8, cls = "", data = "" } = {}) {
+  function button(x, y, w, d, { h = 1.8, cls = "", data = "", m = "btn" } = {}) {
     const plan = { x: x - w / 2, y: y - d / 2, w, d, r: Math.min(1.6, w / 4) };
-    put(x, y, `<g${data}>${L(k.planOutline(k.insetPlan(plan, -0.8), TOP, P, 3), { tone: "lo" })}${S(k.slabOf(plan, TOP, h, P, 3, 0.3), { tone: "mid", className: cls })}</g>`);
+    put(x, y, `<g${data}>${L(k.planOutline(k.insetPlan(plan, -0.8), TOP, P, 3), { tone: "lo" })}${mat(m, S(k.slabOf(plan, TOP, h, P, 3, 0.3), { tone: "mid", className: cls }))}</g>`);
   }
-  function roundButton(x, y, r, data, cls) {
-    put(x, y, `<g${data}>${L(k.ring(x, y, r + 0.9, TOP, P, 28), { tone: "lo" })}${S(k.cylinder(x, y, r, TOP, 2, P, 32, 0.3), { tone: "mid", className: cls })}</g>`);
+  function roundButton(x, y, r, data, cls, m) {
+    put(x, y, `<g${data}>${L(k.ring(x, y, r + 0.9, TOP, P, 28), { tone: "lo" })}${mat(m, S(k.cylinder(x, y, r, TOP, 2, P, 32, 0.3), { tone: "mid", className: cls }))}</g>`);
   }
 
   // ---- case ------------------------------------------------------------------------
   function chassis() {
-    const out = [halo(CASE, 0, 8)];
-    for (const [x, y] of byDepth(k.corners(CASE, 16))) out.push(S(k.cylinder(x, y, 6, 0, 3, P, 24), { tone: "lo" }));
+    const out = [];
+    const feet = byDepth(k.corners(CASE, 16)).map(([x, y]) => S(k.cylinder(x, y, 6, 0, 3, P, 24), { tone: "lo" }));
     out.push(S(k.slabOf(k.insetPlan(CASE, 2), 3, 4, P, 8), { tone: "lo" }));
     out.push(S(k.slabOf(CASE, 7, TOP - 7, P, 8, 1.4), { tone: "mid", inner: L(k.sideSeam(CASE, 10, P, 8), { tone: "faint" }) }));
     const fy = CASE.y + CASE.d;
@@ -76,11 +82,13 @@ export function build() {
     const vents = [];
     for (let y = -80; y <= 60; y += 7) vents.push(k.pathOf(k.roundedPlan({ x: y, y: 11, w: 3.2, d: 7, r: 1.2 }, 3).map(([u, z]) => at([CASE.x + CASE.w, u, z])), true));
     out.push(L(vents.join(""), { tone: "faint" }));
-    out.push(L(k.planOutline({ x: -76, y: -96, w: 152, d: 198, r: 4 }, TOP, P, 4), { tone: "lo" }));
-    for (const dx of DECK_X) out.push(L(k.planOutline({ x: dx - 38, y: -96, w: 76, d: 198, r: 4 }, TOP, P, 4), { tone: "faint" }));
     const screws = k.corners(CASE, 5);
     out.push(L(screws.map(([x, y]) => k.ring(x, y, 1.6, TOP, P, 14)).join(""), { tone: "lo" }));
     out.push(D(screws.map(([x, y]) => at([x, y, TOP])), { size: 0.45 }));
+    const body = mat("chassis", ...out.splice(0));
+    // the black mixer panel and the two brushed deck plates, inlaid in the top
+    const CENTRE = { x: -76, y: -96, w: 152, d: 198, r: 4 };
+    out.push(`<path class="mx-plate" d="${k.planOutline(CENTRE, TOP, P, 4)}"/>`, L(k.planOutline(CENTRE, TOP, P, 4), { tone: "lo" }));
     CH_X.forEach((x, c) => {
       const slot = { x: x - 1.4, y: FADER.y0 - 2, w: 2.8, d: FADER.y1 - FADER.y0 + 4, r: 1.4 };
       out.push(`<path class="mx-slot" data-ctl="fader" data-id="${c}" d="${k.planOutline(slot, TOP, P, 3)}"/>`);
@@ -95,6 +103,12 @@ export function build() {
     out.push(`<path class="mx-slot" d="${k.planOutline(xs, TOP, P, 3)}"/>`);
     out.push(L(k.planOutline(xs, TOP, P, 3), { tone: "lo" }));
     out.push(L(k.planOutline(k.insetPlan(xs, -5), TOP, P, 3), { tone: "faint" }));
+    out.push(k.faceTextSvg(k.topMatrix([0, -100], TOP, P, "x"), "FOUR", { size: 3.4, tone: "mid", anchor: "middle" }));
+    const centre = mat("panel", ...out.splice(0));
+    for (const dx of DECK_X) {
+      const plate = { x: dx - 38, y: -96, w: 76, d: 198, r: 4 };
+      out.push(`<path class="mx-plate" d="${k.planOutline(plate, TOP, P, 4)}"/>`, L(k.planOutline(plate, TOP, P, 4), { tone: "faint" }));
+    }
     // pitch fader slots, with a centre detent mark
     DECK_X.forEach((dx, side) => {
       const x = dx + PITCH.dx[side];
@@ -105,9 +119,9 @@ export function build() {
       const sx = side ? x - 4.6 : x + 2.6;
       out.push(L(k.planOutline({ x: sx, y: mid - 0.6, w: 2, d: 1.2, r: 0.6 }, TOP, P, 2), { tone: "mid" }));
     });
+    const decks = mat("alu", ...out.splice(0));
     for (const x of CH_X) out.push(`<path class="mx-meter" d="${k.planOutline({ x: x + 9.6, y: -92, w: 5.2, d: 78, r: 1 }, TOP, P, 2)}"/>`, L(k.planOutline({ x: x + 9.6, y: -92, w: 5.2, d: 78, r: 1 }, TOP, P, 2), { tone: "lo" }));
-    out.push(k.faceTextSvg(k.topMatrix([0, -100], TOP, P, "x"), "FOUR", { size: 3.4, tone: "mid", anchor: "middle" }));
-    return out.join("");
+    return halo(CASE, 0, 8) + mat("rubber", ...feet) + body + centre + decks + mat("panel", ...out);
   }
   function flat(x0, z0, x1, z1, r) {
     return k.pathOf(k.roundedPlan({ x: x0, y: z0, w: x1 - x0, d: z1 - z0, r }, 3).map(([u, z]) => [u, -z]), true);
@@ -119,12 +133,15 @@ export function build() {
     const x = DECK_X[side] + JOG.dx[side], y = JOG.y, r = JOG.r;
     const out = [];
     out.push(L(k.ring(x, y, r + 3.6, TOP, P, 96), { tone: "lo" }));
-    out.push(S(k.cylinder(x, y, r + 2.4, TOP, 1.2, P, 96), { tone: "lo" }));
-    out.push(`<g class="mx-platter" data-touch="${side}">${S(k.cylinder(x, y, r, TOP + 1.2, 3.4, P, 96, 0.6), { tone: "mid" })}</g>`);
-    out.push(L(k.knurl(x, y, r, TOP + 1.6, JZ - 0.5, 120, P, 0.3), { tone: "lo" }));
-    out.push(L(k.ring(x, y, r - 3, JZ, P, 96) + k.ring(x, y, 13, JZ, P, 64), { tone: "faint" }));
-    out.push(`<path data-jog-dots="${side}" class="mx-strobe" d=""/>`);
-    out.push(S(k.cylinder(x, y, 11, JZ, 0.6, P, 64), { tone: "lo", className: "mx-jogcap" }));
+    out.push(mat("knob", S(k.cylinder(x, y, r + 2.4, TOP, 1.2, P, 96), { tone: "lo" })));
+    out.push(mat(
+      "platter",
+      `<g class="mx-platter" data-touch="${side}">${S(k.cylinder(x, y, r, TOP + 1.2, 3.4, P, 96, 0.6), { tone: "mid" })}</g>`,
+      L(k.knurl(x, y, r, TOP + 1.6, JZ - 0.5, 120, P, 0.3), { tone: "lo" }),
+      L(k.ring(x, y, r - 3, JZ, P, 96) + k.ring(x, y, 13, JZ, P, 64), { tone: "faint" }),
+      `<path data-jog-dots="${side}" class="mx-strobe" d=""/>`,
+    ));
+    out.push(mat("knob", S(k.cylinder(x, y, 11, JZ, 0.6, P, 64), { tone: "lo", className: "mx-jogcap" })));
     out.push(`<path data-jog-ring="${side}" class="mx-progress" d=""/>`);
     out.push(`<path data-jog-mark="${side}" class="iso-line" data-tone="lit" style="stroke-width:1.4" d="${k.lineOnTop([x, y - 13.4], [x, y - r + 1.2], JZ, P)}"/>`);
     put(x, y, `<g data-ctl="jog" data-id="${side}">${out.join("")}</g>`);
@@ -138,10 +155,10 @@ export function build() {
     knob(`mid${c}`, x, -50, 5.4, { value: 0.5 });
     knob(`low${c}`, x, -33, 5.4, { value: 0.5 });
     knob(`flt${c}`, x, -13, 6.4, { value: 0.5, big: true });
-    button(x, 8, 9, 5.4, { cls: "mx-cue" });
+    button(x, 8, 9, 5.4, { cls: "mx-cue", m: "orange" });
     for (let n = 0; n < LED_N; n++) {
       const y = -20 - n * 6.2;
-      leds.push(`<path class="mx-led" data-led="${c}-${n}"${n >= 10 ? ' data-hot=""' : ""} d="${k.planOutline({ x: x + 10.4, y: y - 2.2, w: 3.6, d: 4.4, r: 0.8 }, TOP, P, 2)}"/>`);
+      leds.push(`<path class="mx-led" data-led="${c}-${n}"${n >= 10 ? ' data-hot=""' : n >= 8 ? ' data-warm=""' : ""} d="${k.planOutline({ x: x + 10.4, y: y - 2.2, w: 3.6, d: 4.4, r: 0.8 }, TOP, P, 2)}"/>`);
     }
   });
 
@@ -152,23 +169,25 @@ export function build() {
     // echo paddle
     const px = dx + 20 * s;
     const pad = { x: px - 6, y: -90, w: 12, d: 12, r: 2 };
-    put(px, -84, `<g data-ctl="echo" data-id="${side}">${S(k.slabOf(pad, TOP, 2.4, P, 3, 0.3), { tone: "mid" })}<g class="mx-paddle">${S(k.slabOf({ x: px - 1.4, y: -95, w: 2.8, d: 12, r: 1.2 }, TOP + 2.4, 2.4, P, 3), { tone: "hi" })}</g></g>`);
+    put(px, -84, `<g data-ctl="echo" data-id="${side}">${mat("btn", S(k.slabOf(pad, TOP, 2.4, P, 3, 0.3), { tone: "mid" }))}<g class="mx-paddle">${mat("chrome", S(k.slabOf({ x: px - 1.4, y: -95, w: 2.8, d: 12, r: 1.2 }, TOP + 2.4, 2.4, P, 3), { tone: "hi" }))}</g></g>`);
     jog(side);
     // eight hot-cue pads
     for (let r = 0; r < 2; r++) {
       for (let c = 0; c < 4; c++) {
         const x = dx - 24 + 16 * c, y = 4 + 16 * r;
         const plan = { x: x - 6.8, y: y - 6.8, w: 13.6, d: 13.6, r: 1.8 };
-        put(x, y, `<g class="mx-pad" data-ctl="pad" data-id="${side}" data-pad="${r * 4 + c}">${L(k.planOutline(k.insetPlan(plan, -0.9), TOP, P, 3), { tone: "lo" })}${S(k.slabOf(plan, TOP, 2.6, P, 3, 0.4), { tone: "mid" })}</g>`);
+        put(x, y, `<g class="mx-pad" data-ctl="pad" data-id="${side}" data-pad="${r * 4 + c}">${L(k.planOutline(k.insetPlan(plan, -0.9), TOP, P, 3), { tone: "lo" })}${mat(`pad${r * 4 + c}`, S(k.slabOf(plan, TOP, 2.6, P, 3, 0.4), { tone: "mid" }))}</g>`);
       }
     }
-    [-24, -8, 8, 24].forEach((ox) => button(dx + ox, 36, 12, 4.4, { cls: "mx-mode" }));
+    // pad modes (hot cue, loop, roll, sampler), each in its own colour
+    [-24, -8, 8, 24].forEach((ox, i) => button(dx + ox, 36, 12, 4.4, { cls: "mx-mode", m: ["red", "blue", "violet", "green"][i] }));
     // transport: cue and play are round, sync and shift square
-    roundButton(dx - 24 * s, 54, 5.6, ` data-ctl="cue" data-id="${side}"`, "mx-cuebtn");
-    roundButton(dx - 9 * s, 54, 5.6, ` data-ctl="play" data-id="${side}"`, "mx-playbtn");
+    roundButton(dx - 24 * s, 54, 5.6, ` data-ctl="cue" data-id="${side}"`, "mx-cuebtn", "orange");
+    roundButton(dx - 9 * s, 54, 5.6, ` data-ctl="play" data-id="${side}"`, "mx-playbtn", "green");
     button(dx + 8 * s, 54, 11, 7);
     button(dx + 23 * s, 54, 11, 7);
-    [-24, -8, 8, 24].forEach((ox) => button(dx + ox, 70, 12, 5.4, { cls: "mx-stem" }));
+    // stem mutes: drums, bass, melody, vocals
+    [-24, -8, 8, 24].forEach((ox, i) => button(dx + ox, 70, 12, 5.4, { cls: "mx-stem", m: ["yellow", "cyan", "pink", "lime"][i] }));
     knob(`load${side}`, dx - 16 * s, 87, 5.4, { value: 0.5, encoder: true, ticks: false, ctl: "load" });
     button(dx + 2 * s, 87, 12, 6);
     knob(side ? "cuemix" : "cuevol", dx + 20 * s, 87, 5, { value: 0.5, ctl: "" });
@@ -178,22 +197,22 @@ export function build() {
   const pitchCap = (side) => {
     const x = DECK_X[side] + PITCH.dx[side], y = (PITCH.y0 + PITCH.y1) / 2;
     const plan = { x: x - 4, y: y - 3, w: 8, d: 6, r: 1.2 };
-    return `<g data-ctl="pitch" data-id="${side}"><g data-pitch="${side}">${S(k.slabOf(k.insetPlan(plan, 1.8), TOP, 1.6, P, 2), { tone: "lo" })}${S(k.slabOf(plan, TOP + 1.6, 3.6, P, 3, 0.3), { tone: "hi", crease: "lo" })}${L(k.lineOnTop([plan.x + 0.2, y], [plan.x + plan.w - 0.2, y], TOP + 5.2, P), { tone: "lit" })}</g></g>`;
+    return `<g data-ctl="pitch" data-id="${side}"><g data-pitch="${side}">${mat("knob", S(k.slabOf(k.insetPlan(plan, 1.8), TOP, 1.6, P, 2), { tone: "lo" }))}${mat("cap", S(k.slabOf(plan, TOP + 1.6, 3.6, P, 3, 0.3), { tone: "hi", crease: "lo" }))}${L(k.lineOnTop([plan.x + 0.2, y], [plan.x + plan.w - 0.2, y], TOP + 5.2, P), { tone: "lit" })}</g></g>`;
   };
   DECK_X.forEach((dx, side) => put(dx + PITCH.dx[side], (PITCH.y0 + PITCH.y1) / 2, pitchCap(side), 0.5));
 
   const faderCap = (x, y, horizontal) => {
     const plan = horizontal ? { x: x - 4, y: y - 6, w: 8, d: 12, r: 1.4 } : { x: x - 6, y: y - 4, w: 12, d: 8, r: 1.4 };
-    const out = [S(k.slabOf(k.insetPlan(plan, 2.4), TOP, 2, P, 2), { tone: "lo" })];
-    out.push(S(k.slabOf(plan, TOP + 2, 5, P, 3, 0.4), { tone: "hi", crease: "lo" }));
+    const out = [mat("knob", S(k.slabOf(k.insetPlan(plan, 2.4), TOP, 2, P, 2), { tone: "lo" }))];
+    out.push(mat("cap", S(k.slabOf(plan, TOP + 2, 5, P, 3, 0.4), { tone: "hi", crease: "lo" })));
     const z = TOP + 7;
     out.push(L(horizontal ? k.lineOnTop([x, plan.y + 0.2], [x, plan.y + plan.d - 0.2], z, P) : k.lineOnTop([plan.x + 0.2, y], [plan.x + plan.w - 0.2, y], z, P), { tone: "lit" }));
     return out.join("");
   };
 
   items.sort((a, b) => a[0] - b[0]);
-  const faders = CH_X.map((x, c) => `<g data-ctl="fader" data-id="${c}"><g data-fader="${c}" transform="">${faderCap(x, FADER.y1, false)}</g></g>`).join("");
-  const xfader = `<g data-ctl="xf"><g data-part="xfader" transform="">${faderCap(0, XF.y, true)}</g></g>`;
+  const faders = CH_X.map((x, c) => `<g class="m m-panel" data-ctl="fader" data-id="${c}"><g data-fader="${c}" transform="">${faderCap(x, FADER.y1, false)}</g></g>`).join("");
+  const xfader = `<g class="m m-panel" data-ctl="xf"><g data-part="xfader" transform="">${faderCap(0, XF.y, true)}</g></g>`;
 
   const svg = figure(
     "A four-channel DJ controller in the spirit of the Rane Four: four channel strips with gain, three-band EQ and filter knobs, line faders and LED meters, a crossfader, and a deck on either side with a jog wheel, pitch fader, eight hot-cue pads, play and cue buttons, an echo paddle and a browse encoder. It plays previews of two songs from the lyrics page and every control acts on the sound.",
@@ -554,6 +573,45 @@ return {
 [data-fig="mixer"] [data-ctl="xf"]{cursor:ew-resize}
 [data-fig="mixer"] [data-ctl="jog"]{cursor:grab}
 [data-fig="mixer"] [data-ctl]:hover .iso-edge{stroke:var(--anatomy-hi)}
+[data-fig="mixer"] .mx-plate{fill:none;stroke:none}
+${materialCss("mixer", {
+  rubber: { base: "#1b1c1e" },
+  chassis: { base: "#2b2e33", top: "#33373d" }, // anodised graphite
+  panel: { base: "#151618", top: "#18191c", ink: "#c9ccd0" }, // the mixer section, matte black
+  alu: { base: "#9ea4a9", top: "#b4b9bd" }, // brushed deck plates
+  knob: { base: "#1a1b1e", top: "#23252a", vars: { "--anatomy-hi": "#f4f4f2" } },
+  knobcap: { base: "#2a2c31", top: "#3a3d43" },
+  filtercap: { base: "#8e2a22", top: "#c23a2e" }, // the filter knobs wear a red cap
+  encoder: { base: "#5c6167", top: "#8d9399" },
+  platter: { base: "#a9afb4", top: "#c9ced2" },
+  cap: { base: "#d6d8d4", top: "#ecedea" }, // fader caps
+  chrome: { base: "#a3aab0", top: "#d8dde0" },
+  btn: { base: "#2f3237", top: "#3b3f45" },
+  orange: { base: "#d9661f", top: "#f08a2f" },
+  green: { base: "#2f9e48", top: "#46c162" },
+  red: { base: "#c62f36", top: "#e2474c" },
+  blue: { base: "#2c63d6", top: "#4a80ee" },
+  violet: { base: "#7a3fc4", top: "#9658e0" },
+  yellow: { base: "#d9a91f", top: "#f2c53a" },
+  cyan: { base: "#1d9fb8", top: "#33c1db" },
+  pink: { base: "#cf3f8d", top: "#ea5ba8" },
+  lime: { base: "#7fae2a", top: "#9ccc3f" },
+  // the hot-cue pads: translucent rubber, each cue in its own colour
+  ...Object.fromEntries(["#d93a3f", "#e8762a", "#e9b62f", "#3fae5a", "#29a8c9", "#3d67dc", "#8a49d1", "#d9479a"].map((c, i) => [`pad${i}`, { base: c }])),
+})}
+${REAL} [data-fig="mixer"] .mx-plate{fill:var(--anatomy-top)}
+${REAL} [data-fig="mixer"] .mx-led{fill:#1c201d}
+${REAL} [data-fig="mixer"] .mx-led[data-on]{fill:#38d65a}
+${REAL} [data-fig="mixer"] .mx-led[data-on][data-warm]{fill:#ffb21f}
+${REAL} [data-fig="mixer"] .mx-led[data-on][data-hot]{fill:#ff3b30}
+${REAL} [data-fig="mixer"] .mx-strobe{fill:#ffffff;opacity:.8}
+${REAL} [data-fig="mixer"] .mx-pad .iso-top{fill:color-mix(in srgb,var(--anatomy-top) 72%,#000)}
+${REAL} [data-fig="mixer"] .mx-pad[data-on] .iso-top{fill:color-mix(in srgb,var(--anatomy-top) 65%,#fff)}
+${REAL} [data-fig="mixer"] .mx-pad[data-on] .iso-edge{stroke:#fff}
+${REAL} [data-fig="mixer"] .mx-cue>.iso-top,${REAL} [data-fig="mixer"] .mx-stem>.iso-top,${REAL} [data-fig="mixer"] .mx-mode>.iso-top{fill:var(--anatomy-top)}
+${REAL} [data-fig="mixer"] .mx-jogcap>.iso-top{fill:#16171a}
+${REAL} [data-fig="mixer"] .mx-slot,${REAL} [data-fig="mixer"] .mx-meter{fill:#0b0b0c}
+${REAL} [data-fig="mixer"] [data-ctl="play"][data-on] .iso-top{fill:#7dff8f}
 `;
 
   const controls = `<button type="button" class="lab-btn" data-mx="play">▶ play</button><button type="button" class="lab-btn" data-mx="shuffle">⤮ shuffle songs</button><span class="anat-now" data-mx="a">A: empty</span><span class="anat-now" data-mx="b">B: empty</span><span class="anat-credit">previews via Apple iTunes</span>`;

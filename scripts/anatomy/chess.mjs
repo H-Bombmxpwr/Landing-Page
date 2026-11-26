@@ -8,7 +8,7 @@
 // <use>, so the thirty-two men cost what twelve do. Styles for the pieces carry
 // no ancestor selector: they have to match inside the <use> shadow trees.
 import { readFileSync } from "node:fs";
-import { k, G, WIDTH, HEIGHT, tools, benchPlate, figure } from "./common.mjs";
+import { k, G, WIDTH, HEIGHT, tools, benchPlate, figure, mat, mix, materialCss, BENCH, REAL } from "./common.mjs";
 
 export function build() {
   const SQ = 19; // square size; a real 57 mm square
@@ -141,10 +141,11 @@ export function build() {
 
   // ---- board -------------------------------------------------------------------
   function board() {
-    const out = [halo(BOARD, 0, 4)];
-    for (const [x, y] of byDepth(k.corners(BOARD, 10))) out.push(S(k.cylinder(x, y, 5, 0, 1.6, P, 20), { tone: "lo" }));
-    out.push(S(k.slabOf(k.insetPlan(BOARD, 2.5), 1.6, 2.2, P, 4), { tone: "lo" }));
+    const feet = [];
+    for (const [x, y] of byDepth(k.corners(BOARD, 10))) feet.push(S(k.cylinder(x, y, 5, 0, 1.6, P, 20), { tone: "lo" }));
+    const out = [halo(BOARD, 0, 4), mat("felt", ...feet), mat("walnutdark", S(k.slabOf(k.insetPlan(BOARD, 2.5), 1.6, 2.2, P, 4), { tone: "lo" }))];
     out.push(S(k.slabOf(BOARD, 3.8, BT - 3.8, P, 3, 0.8), { tone: "mid", inner: L(k.sideSeam(BOARD, 6.2, P, 3), { tone: "faint" }) }));
+    out.push(`<path class="ch-light" d="${k.planOutline(FIELD, BT, P, 2)}"/>`);
     const inner = HALF + 1.6 - 1.6 * (1 - Math.SQRT1_2);
     const edge = HALF + FRAME;
     out.push(L([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([sx, sy]) => k.lineOnTop([sx * edge, sy * edge], [sx * inner, sy * inner], BT, P)).join(""), { tone: "faint" }));
@@ -158,14 +159,14 @@ export function build() {
     // coordinates printed on the frame: files along the near edge, ranks down the left
     for (let f = 0; f < 8; f++) out.push(k.faceTextSvg(k.topMatrix([sqCentre(f, 0)[0], HALF + FRAME / 2 + 1.4], BT, P, "x"), "abcdefgh"[f], { size: 4, tone: "lo", anchor: "middle" }));
     for (let r = 0; r < 8; r++) out.push(k.faceTextSvg(k.topMatrix([-HALF - FRAME / 2, sqCentre(0, r)[1] + 1.4], BT, P, "x"), String(r + 1), { size: 4, tone: "lo", anchor: "middle" }));
-    return out.join("");
+    return out[0] + mat("walnut", ...out.slice(1));
   }
   function tray() {
-    const out = [halo(TRAY, 0, 3)];
+    const out = [];
     out.push(S(k.slabOf(TRAY, 0, 3.2, P, 4, 0.5), { tone: "mid" }));
-    out.push(`<path class="ch-dark" d="${k.planOutline(k.insetPlan(TRAY, 2.4), 3.2, P, 4)}"/>`);
+    out.push(`<path class="ch-dark ch-baize" d="${k.planOutline(k.insetPlan(TRAY, 2.4), 3.2, P, 4)}"/>`);
     out.push(L(k.planOutline(k.insetPlan(TRAY, 2.4), 3.2, P, 4), { tone: "lo" }));
-    return out.join("");
+    return halo(TRAY, 0, 3) + mat("walnut", ...out);
   }
 
   // ---- clock ---------------------------------------------------------------------
@@ -175,29 +176,35 @@ export function build() {
   }
   function clock() {
     const out = [halo(CLOCK, 0, 6)];
-    for (const x of [CLOCK.x + 8, CLOCK.x + CLOCK.w - 14]) out.push(S(k.slabOf({ x, y: CLOCK.y + 3, w: 6, d: CLOCK.d - 6, r: 1.4 }, 0, CK_Z0, P, 3), { tone: "lo" }));
-    out.push(S(k.slabOf(CLOCK, CK_Z0, CK_TOP - CK_Z0, P, 4, 1.2), { tone: "mid", inner: L(k.sideSeam(CLOCK, 7, P, 4), { tone: "faint" }) }));
-    out.push(`<g transform="${k.sideMatrix([0, FACE_Y], 0, P, "left")}">${L(flatRect(CLOCK.x + 4, 9.6, CLOCK.x + CLOCK.w - 4, CK_TOP - 3.6, 2.4), { tone: "faint" })}</g>`);
+    const feet = [CLOCK.x + 8, CLOCK.x + CLOCK.w - 14].map((x) => S(k.slabOf({ x, y: CLOCK.y + 3, w: 6, d: CLOCK.d - 6, r: 1.4 }, 0, CK_Z0, P, 3), { tone: "lo" }));
+    out.push(mat("felt", ...feet));
+    out.push(mat(
+      "mahogany",
+      S(k.slabOf(CLOCK, CK_Z0, CK_TOP - CK_Z0, P, 4, 1.2), { tone: "mid", inner: L(k.sideSeam(CLOCK, 7, P, 4), { tone: "faint" }) }),
+      `<g transform="${k.sideMatrix([0, FACE_Y], 0, P, "left")}">${L(flatRect(CLOCK.x + 4, 9.6, CLOCK.x + CLOCK.w - 4, CK_TOP - 3.6, 2.4), { tone: "faint" })}</g>`,
+      L(k.planOutline({ x: -7, y: CLOCK.y + 8, w: 14, d: 12, r: 2 }, CK_TOP, P, 3), { tone: "lo" }),
+    ));
     DIALS.forEach(([cx, cz], i) => {
       const F = G.frameOf([cx, FACE_Y, cz], [0, 1, 0], [1, 0, 0], [0, 0, 1]);
-      out.push(`<g data-part="bezel-${i}">${S(G.disc(0, BEZEL_T, DIAL_R, F, P), { tone: "mid", crease: "faint" })}</g>`);
-      out.push(`<path class="ch-face" d="${G.circleOf(F, BEZEL_T, DIAL_R - 1.4, P, 72)}"/>`);
-      out.push(L(G.circleOf(F, BEZEL_T, DIAL_R - 1.4, P, 72), { tone: "lo" }));
+      out.push(mat("chrome", `<g data-part="bezel-${i}">${S(G.disc(0, BEZEL_T, DIAL_R, F, P), { tone: "mid", crease: "faint" })}</g>`));
+      const dial = [];
+      dial.push(`<path class="ch-face" d="${G.circleOf(F, BEZEL_T, DIAL_R - 1.4, P, 72)}"/>`);
+      dial.push(L(G.circleOf(F, BEZEL_T, DIAL_R - 1.4, P, 72), { tone: "lo" }));
       const minor = [], major = [];
       for (let n = 0; n < 60; n++) {
         const t = (n / 60) * Math.PI * 2, big = n % 5 === 0, r0 = DIAL_R - 1.4, r1 = r0 - (big ? 2.3 : 1.1);
         (big ? major : minor).push(poly([[cx + Math.sin(t) * r0, dialPlane, cz + Math.cos(t) * r0], [cx + Math.sin(t) * r1, dialPlane, cz + Math.cos(t) * r1]]));
       }
-      out.push(L(minor.join(""), { tone: "lo" }), L(major.join(""), { tone: "mid" }));
-      out.push(`<path class="iso-line" data-tone="red" d="${poly([[cx - 0.4, dialPlane, cz + DIAL_R - 4], [cx + 2.3, dialPlane, cz + DIAL_R - 5.8], [cx + 0.2, dialPlane, cz + DIAL_R - 7.4]], true)}"/>`);
+      dial.push(L(minor.join(""), { tone: "lo" }), L(major.join(""), { tone: "mid" }));
+      dial.push(`<path class="iso-line ch-flag" data-tone="red" d="${poly([[cx - 0.4, dialPlane, cz + DIAL_R - 4], [cx + 2.3, dialPlane, cz + DIAL_R - 5.8], [cx + 0.2, dialPlane, cz + DIAL_R - 7.4]], true)}"/>`);
+      out.push(mat("dial", ...dial));
     });
-    out.push(L(k.planOutline({ x: -7, y: CLOCK.y + 8, w: 14, d: 12, r: 2 }, CK_TOP, P, 3), { tone: "lo" }));
-    for (const [x, y] of PLUNGER) out.push(S(k.cylinder(x, y, 6.4, CK_TOP, 1.6, P, 40, 0.4), { tone: "mid" }));
+    for (const [x, y] of PLUNGER) out.push(mat("chrome", S(k.cylinder(x, y, 6.4, CK_TOP, 1.6, P, 40, 0.4), { tone: "mid" })));
     return out.join("");
   }
   function plunger(i) {
     const [x, y] = PLUNGER[i], z = CK_TOP + 1.6;
-    return S(k.cylinder(x, y, 2.8, z, 3.6, P, 24), { tone: "mid", crease: "none" }) + S(k.cylinder(x, y, 4.8, z + 3.6, 2.8, P, 36, 0.5), { tone: "hi" }) + L(k.ring(x, y, 3, z + 6.4, P, 28), { tone: "faint" });
+    return mat("chrome", S(k.cylinder(x, y, 2.8, z, 3.6, P, 24), { tone: "mid", crease: "none" })) + mat("plunger", S(k.cylinder(x, y, 4.8, z + 3.6, 2.8, P, 36, 0.5), { tone: "hi" }), L(k.ring(x, y, 3, z + 6.4, P, 28), { tone: "faint" }));
   }
 
   const KINDS = ["k", "q", "r", "b", "n", "p"];
@@ -209,8 +216,11 @@ export function build() {
       benchPlate(P, PLATE),
       clock(),
       ...[0, 1].map((i) => `<g data-part="plunger-${i}" data-ctl="plunger">${plunger(i)}</g>`),
-      ...[0, 1].map((i) => `<path data-part="hand-${i}" class="iso-line" data-tone="hi" data-free="" style="stroke-width:1.1" d=""/><path data-part="hour-${i}" class="iso-line" data-tone="hi" data-free="" style="stroke-width:1.4" d=""/>`),
-      D(DIALS.map(([cx, cz]) => at([cx, dialPlane, cz])), { size: 0.8, tone: "hi" }),
+      mat(
+        "dial",
+        ...[0, 1].map((i) => `<path data-part="hand-${i}" class="iso-line" data-tone="hi" data-free="" style="stroke-width:1.1" d=""/><path data-part="hour-${i}" class="iso-line" data-tone="hi" data-free="" style="stroke-width:1.4" d=""/>`),
+        D(DIALS.map(([cx, cz]) => at([cx, dialPlane, cz])), { size: 0.8, tone: "hi" }),
+      ),
       tray(),
       board(),
       `<g data-part="marks"></g>`,
@@ -225,10 +235,37 @@ export function build() {
   };
   const live = readFileSync(new URL("./chess-live.js", import.meta.url), "utf8").trim().replace("__DATA__", () => JSON.stringify(DATA));
 
+  // realistic colours: a boxwood and ebony set on green felt, a walnut-and-maple
+  // board, and a mahogany clock with chrome bezels and cream dials
+  const turned = (side, base, top) => ({
+    [`--ch-${side}-top`]: top,
+    ...Object.fromEntries([0.42, 0.3, 0.17, 0.06].map((t, i) => [`--ch-${side}-${i}`, mix(base, "#000000", t)])),
+    "--ch-felt": "#1d4a2b",
+  });
   const css = `
 [data-fig="chess"] .ch-dark{fill:var(--anatomy-shade-0);stroke:none}
 [data-fig="chess"] .ch-face{fill:var(--anatomy-top);stroke:none}
 .ch-hollow{fill:var(--anatomy-shade-0);stroke:none}
+[data-fig="chess"]{--ch-felt:#06080a}
+[data-fig="chess"] .ch-light{fill:var(--anatomy-top);stroke:none}
+.ch-felt>.iso-fill,.ch-felt>.iso-shade,.ch-felt>.iso-top{fill:var(--ch-felt)}
+.ch-felt[data-seamless]>.iso-shade,.ch-felt[data-seamless]>.iso-top{stroke:var(--ch-felt)}
+${materialCss("chess", {
+  ...BENCH,
+  walnut: { base: "#5a371f", top: "#6b4428", ink: "#ead6ac" }, // board frame and tray
+  walnutdark: { base: "#38220f" },
+  felt: { base: "#1d4a2b" },
+  mahogany: { base: "#6a2c1b", top: "#7c3923" },
+  chrome: { base: "#9fa7ad", top: "#d3d9dc" },
+  dial: { base: "#efe9dc", vars: { "--anatomy-hi": "#111214", "--anatomy-mid": "#2c2d30", "--anatomy-lo": "#5d5e60", "--anatomy-dot": "#111214" } },
+  plunger: { base: "#1c1c1f", top: "#2c2c31" },
+  wpc: { base: "#d9bd89", top: "#f0d9aa", vars: turned("white", "#dcc08d", "#f0d9aa") }, // boxwood
+  bpc: { base: "#2a1f1a", top: "#3b2d25", vars: turned("black", "#2c211b", "#3d2f27") }, // ebony
+})}
+${REAL} [data-fig="chess"] .ch-light{fill:#e0c495}
+${REAL} [data-fig="chess"] .ch-dark{fill:#7c4a28}
+${REAL} [data-fig="chess"] .ch-baize{fill:#1d4a2b}
+${REAL} [data-fig="chess"] .ch-face{fill:#f4efe3}
 .ch-white>.iso-top{fill:var(--ch-white-top)}
 .ch-white>.iso-fill{fill:var(--ch-white-1)}
 .ch-white>.iso-shade[data-shade="0"]{fill:var(--ch-white-0)}

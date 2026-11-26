@@ -5,7 +5,7 @@
 // table, so the tape shuttles between the code and the table like a Turing
 // machine's head; every lamp and hole is the machine's actual state.
 import { readFileSync } from "node:fs";
-import { k, G, WIDTH, HEIGHT, tools, benchPlate, figure } from "./common.mjs";
+import { k, G, WIDTH, HEIGHT, tools, benchPlate, figure, mat, materialCss, BENCH, REAL } from "./common.mjs";
 
 // ---- a tiny assembler for the program on the tape ---------------------------------
 const reg = (r) => Number(r.slice(1));
@@ -98,7 +98,7 @@ export function build() {
   const axisAt = (u, z, y = FRONT) => G.frameOf([u, y, z], [0, 1, 0], [1, 0, 0], [0, 0, 1]);
 
   function cabinet() {
-    const out = [halo(CAB, 0, 10)];
+    const out = [];
     out.push(S(k.slabOf(k.insetPlan(CAB, 3), 0, 6, P, 4), { tone: "lo" }));
     out.push(
       S(k.slabOf(CAB, 6, TOPZ - 6, P, 4, 1.4), {
@@ -114,13 +114,17 @@ export function build() {
     const sv = [];
     for (let y = -50; y <= -12; y += 5) sv.push(k.pathOf(k.roundedPlan({ x: y, y: 26, w: 2.2, d: 40, r: 1.1 }, 3).map(([u, z]) => at([side, u, z])), true));
     out.push(L(sv.join(""), { tone: "faint" }));
-    out.push(S(k.slabOf({ x: side, y: -44, w: 2, d: 4, r: 0.8 }, 88, 6, P, 2), { tone: "mid" }));
-    out.push(S(k.slabOf({ x: side, y: -18, w: 2, d: 4, r: 0.8 }, 88, 6, P, 2), { tone: "mid" }));
-    out.push(S(k.slabOf({ x: side + 2, y: -45, w: 3, d: 32, r: 1.4 }, 88.5, 5, P, 3, 0.3), { tone: "hi" }));
-    // front: three panels and rack screws
-    out.push(`<g transform="${face()}">${L(flat(-130, 62.6, 42, 120, 3), { tone: "lo" })}${L(flat(48, 62.6, 132, 120, 3), { tone: "lo" })}${L(flat(-132, 8, 132, 52.4, 3), { tone: "lo" })}</g>`);
+    out.push(mat(
+      "chrome",
+      S(k.slabOf({ x: side, y: -44, w: 2, d: 4, r: 0.8 }, 88, 6, P, 2), { tone: "mid" }),
+      S(k.slabOf({ x: side, y: -18, w: 2, d: 4, r: 0.8 }, 88, 6, P, 2), { tone: "mid" }),
+      S(k.slabOf({ x: side + 2, y: -45, w: 3, d: 32, r: 1.4 }, 88.5, 5, P, 3, 0.3), { tone: "hi" }),
+    ));
     out.push(D([[-136, 122], [136, 122], [-136, 4], [136, 4]].map(([u, z]) => at([u, FRONT, z])), { size: 0.5 }));
-    return out.join("");
+    // front: three panels, smoked black, set into the case
+    const panels = [flat(-130, 62.6, 42, 120, 3), flat(48, 62.6, 132, 120, 3), flat(-132, 8, 132, 52.4, 3)];
+    out.push(`<g transform="${face()}">${mat("panel", ...panels.map((d) => `<path class="lc-panel" d="${d}"/>` + L(d, { tone: "lo" })))}</g>`);
+    return halo(CAB, 0, 10) + mat("cab", ...out);
   }
 
   // register lamps, printed row labels, group dividers
@@ -143,7 +147,7 @@ export function build() {
     const nzpRings = [60, 68, 76, 102, 112].map((u, i) => `M${u + 2.6} ${-rowZ(i < 3 ? 1 : 0)}a2.6 2.6 0 1 0 -5.2 0a2.6 2.6 0 1 0 5.2 0`).join("");
     const grid = [];
     for (let i = 0; i < 9; i++) for (let j = 0; j < 5; j++) grid.push(`M${58 + i * 4 + 0.5} ${-(70 + j * 4)}a.5 .5 0 1 0 -1 0a.5 .5 0 1 0 1 0`);
-    return `<g transform="${face()}">
+    return `<g transform="${face()}" class="m m-panel">
       <path class="iso-line" data-tone="lo" d="${bezels}${nzpRings}"/>
       <path class="iso-line" data-tone="faint" d="${dividers.join("")}"/>
       <path class="iso-line" data-tone="lo" data-free="" d="${rules.join("")}M56 ${-rowZ(1) + 4.6}H80M98 ${-rowZ(0) + 4.6}H116"/>
@@ -166,10 +170,10 @@ export function build() {
       const F = axisAt(u, Z);
       const lever = (up) => {
         const L0 = G.frameAlong([u, FRONT + 2.6, Z], G.unit3([0, 0.5, up ? 0.87 : -0.87]));
-        return S(G.solidOf([[0, 0.9], [4.6, 0.7], [5.0, 1.1, 1], [5.8, 1.25, 1], [6.6, 0.9, 1], [7.0, 0]], L0, P), { tone: "hi", crease: "lo" });
+        return mat(i >= 16 ? "swc" : Math.floor(i / 4) % 2 ? "swb" : "swa", S(G.solidOf([[0, 0.9], [4.6, 0.7], [5.0, 1.1, 1], [5.8, 1.25, 1], [6.6, 0.9, 1], [7.0, 0]], L0, P), { tone: "hi", crease: "lo" }));
       };
       const up = i < 16 ? (ORIGIN >> (15 - i)) & 1 : 0;
-      out.push(`<g class="lc-sw" data-sw="${i}">${S(G.disc(0, 1.0, 2.6, F, P), { tone: "lo" })}${S(G.disc(1.0, 2.6, 1.6, F, P), { tone: "mid" })}<g data-pos="1"${up ? "" : ' style="display:none"'}>${lever(true)}</g><g data-pos="0"${up ? ' style="display:none"' : ""}>${lever(false)}</g></g>`);
+      out.push(`<g class="lc-sw" data-sw="${i}">${mat("chrome", S(G.disc(0, 1.0, 2.6, F, P), { tone: "lo" }), S(G.disc(1.0, 2.6, 1.6, F, P), { tone: "mid" }))}<g data-pos="1"${up ? "" : ' style="display:none"'}>${lever(true)}</g><g data-pos="0"${up ? ' style="display:none"' : ""}>${lever(false)}</g></g>`);
     }
     return out.join("");
   }
@@ -179,8 +183,8 @@ export function build() {
     const cx = REELS[i];
     const F = axisAt(cx, TAPE.z);
     const out = [];
-    out.push(S(G.disc(0, 1.2, 7, F, P), { tone: "lo" }));
-    out.push(S(G.disc(1.2, 2.4, REEL_R, F, P), { tone: "mid", crease: "faint" }));
+    out.push(mat("chrome", S(G.disc(0, 1.2, 7, F, P), { tone: "lo" })));
+    out.push(mat("reel", S(G.disc(1.2, 2.4, REEL_R, F, P), { tone: "mid", crease: "faint" })));
     // windows in the flange, showing the wound pack behind; they turn with the reel
     const win = [];
     for (let n = 0; n < 3; n++) {
@@ -192,8 +196,8 @@ export function build() {
     }
     const pack = `M${PACK_R} 0a${PACK_R} ${PACK_R} 0 1 0 ${-2 * PACK_R} 0a${PACK_R} ${PACK_R} 0 1 0 ${2 * PACK_R} 0`;
     out.push(`<g transform="${face(FRONT + 2.4)}"><g transform="translate(${cx} ${-TAPE.z})"><g data-reel="${i}"><clipPath id="lc-win-${i}"><path d="${win.join("")}"/></clipPath><path class="lc-window" d="${win.join("")}"/><path clip-path="url(#lc-win-${i})" class="lc-pack" d="${pack}"/><path class="iso-line" data-tone="lo" d="${win.join("")}"/></g></g></g>`);
-    out.push(S(G.disc(2.4, 4.4, 5.4, F, P), { tone: "hi", crease: "lo" }));
-    out.push(`<g transform="${face(FRONT + 4.4)}"><g transform="translate(${cx} ${-TAPE.z})"><path data-hub="${i}" class="iso-line" data-tone="lo" d=""/></g></g>`);
+    out.push(mat("chrome", S(G.disc(2.4, 4.4, 5.4, F, P), { tone: "hi", crease: "lo" })));
+    out.push(`<g class="m m-chrome" transform="${face(FRONT + 4.4)}"><g transform="translate(${cx} ${-TAPE.z})"><path data-hub="${i}" class="iso-line" data-tone="lo" d=""/></g></g>`);
     return out.join("");
   }
 
@@ -203,7 +207,7 @@ export function build() {
     const pins = [-80, -24, 24, 80].flatMap((u) => [[u, TAPE.z + TAPE.half + 1.6], [u, TAPE.z - TAPE.half - 1.6]]);
     for (const [u, z] of byDepth(pins.map(([u, z]) => [u, z]))) {
       const F = axisAt(u, z);
-      out.push(S(G.disc(0, 3.2, 1.3, F, P), { tone: "mid" }));
+      out.push(mat("chrome", S(G.disc(0, 3.2, 1.3, F, P), { tone: "mid" })));
     }
     return out.join("");
   }
@@ -217,7 +221,7 @@ export function build() {
     // the head gap: a line across the tape that lights when it reads or punches
     out.push(`<path data-part="gap" class="iso-line" data-tone="lo" style="stroke-width:1.2" d="${k.pathOf([at([0, FRONT + 0.6, TAPE.z - TAPE.half - 0.6]), at([0, FRONT + 0.6, TAPE.z + TAPE.half + 0.6])])}"/>`);
     out.push(`<g transform="${face(FRONT + 7)}"><circle class="lc-lamp" data-part="headlamp" cx="0" cy="${-(TAPE.z + TAPE.half + 4.8)}" r="1.5"/></g>`);
-    return out.join("");
+    return mat("head", ...out);
   }
 
   const tapeClip = `<clipPath id="lc-tape"><rect x="${TAPE.u0}" y="${-(TAPE.z + TAPE.half)}" width="${TAPE.u1 - TAPE.u0}" height="${2 * TAPE.half}"/></clipPath>`;
@@ -245,6 +249,25 @@ export function build() {
 [data-fig="lc3"] .lc-sw:hover .iso-edge{stroke:var(--anatomy-hi)}
 [data-fig="lc3"] .lc-lamp{stroke:transparent;stroke-width:5px}
 [data-fig="lc3"] .lc-lamp:hover{stroke:color-mix(in srgb,var(--anatomy-hi) 30%,transparent)}
+[data-fig="lc3"] .lc-panel{fill:none;stroke:none}
+${materialCss("lc3", {
+  ...BENCH,
+  cab: { base: "#2a5b8c", top: "#336aa0" }, // blue powder-coated steel
+  panel: { base: "#141619", ink: "#e9e4d6" }, // smoked front panels
+  chrome: { base: "#9aa2a8", top: "#d5dade" },
+  reel: { base: "#aab1b6", top: "#c4cace" }, // aluminium reel flanges
+  head: { base: "#26282c", top: "#33363b" },
+  swa: { base: "#d8691f", top: "#f08433" }, // switch levers: orange and cream by hex digit,
+  swb: { base: "#d9cfb4", top: "#efe7d2" },
+  swc: { base: "#b8302a", top: "#d3443b" }, // and red for LOAD, RUN and STEP
+})}
+${REAL} [data-fig="lc3"] .lc-panel{fill:#16181b}
+${REAL} .iso[data-fig="lc3"]{--lc-lamp-off:#3a1714;--lc-tape:#e7d38d;--lc-pack:#c9b26a}
+${REAL} [data-fig="lc3"] .lc-lamp[data-on]{fill:#ff5236}
+${REAL} [data-fig="lc3"] .lc-halt[data-on]{fill:#ffb21f}
+${REAL} [data-fig="lc3"] .lc-holes{fill:#16181b}
+${REAL} [data-fig="lc3"] .lc-window{fill:#0e0f11}
+${REAL} [data-fig="lc3"] [data-part="cells"]{stroke:#b49c55}
 `;
 
   return {

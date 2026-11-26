@@ -216,6 +216,7 @@ function newMen() {
     if (!p) return;
     const el = document.createElementNS(NS, "use");
     el.setAttribute("href", "#anat-ch-" + (isW(p) ? "w" : "b") + p.toLowerCase());
+    el.setAttribute("class", isW(p) ? "m m-wpc" : "m m-bpc"); // realistic colours: boxwood and ebony
     el.setAttribute("data-sq", s);
     layer.appendChild(el);
     const [x, y] = sqXY(s);

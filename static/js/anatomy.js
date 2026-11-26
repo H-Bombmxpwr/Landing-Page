@@ -1012,6 +1012,7 @@ function newMen() {
     if (!p) return;
     const el = document.createElementNS(NS, "use");
     el.setAttribute("href", "#anat-ch-" + (isW(p) ? "w" : "b") + p.toLowerCase());
+    el.setAttribute("class", isW(p) ? "m m-wpc" : "m m-bpc"); // realistic colours: boxwood and ebony
     el.setAttribute("data-sq", s);
     layer.appendChild(el);
     const [x, y] = sqXY(s);
@@ -1273,7 +1274,7 @@ return {
 };
 }),
 "ti84": (function (root, api) {
-const D = {"P":{"origin":[281.2339088929979,208.99532004236337],"scale":1.573963073556812,"azimuth":75,"elevation":56},"H":14,"LCD":{"x":-30,"y":-80,"w":60,"d":45},"PAD":{"x":22.5,"y":-10.2,"r":10.6},"PEN":{"axis":[0.15799050110667284,0.9874406319167053,0],"o":[70,-84],"r":3.4,"seam":62,"blade":58,"draw":52}};
+const D = {"P":{"origin":[284.96011371313426,206.92957404764164],"scale":1.5577865381312377,"azimuth":75,"elevation":56},"H":14,"LCD":{"x":-30,"y":-80,"w":60,"d":45},"PAD":{"x":22.5,"y":-10.2,"r":10.6},"PEN":{"axis":[0.04993761694389223,0.9987523388778446,0],"o":[64,-102],"r":4.6,"mouth":81.5,"blade":70,"draw":66}};
 const P = D.P, W = D.LCD.w, HT = D.LCD.d;
 const NS = "http://www.w3.org/2000/svg";
 const screen = root.querySelector('[data-part="screen"]');

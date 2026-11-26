@@ -4,7 +4,7 @@
 // right in the ZTrig window, then TRACE stepping by the calculator's own
 // pixel step, deltaX = (Xmax - Xmin) / 264.
 import { readFileSync } from "node:fs";
-import { k, G, WIDTH, HEIGHT, tools, benchPlate, figure } from "./common.mjs";
+import { k, G, WIDTH, HEIGHT, tools, benchPlate, figure, mat, materialCss, BENCH, REAL } from "./common.mjs";
 
 export function build() {
   const CALC = { x: -43, y: -95, w: 86, d: 190, r: 10 };
@@ -16,7 +16,7 @@ export function build() {
   const BEZEL = { x: -37.5, y: -86.5, w: 75, d: 57, r: 3 };
 
   const P = k.fitProjection(
-    [...k.boxCorners(k.insetPlan(CALC, -6), -6, H + KH + 1), [72, -88, 0], [70 + 0.16 * 200, 100, 0]],
+    [...k.boxCorners(k.insetPlan(CALC, -6), -6, H + KH + 1), [64, -104, 0], [64 + 0.05 * 210, 110, 0]],
     WIDTH,
     HEIGHT,
     { pad: 8, azimuth: 75, elevation: 56 },
@@ -45,7 +45,7 @@ export function build() {
 
   // ---- body --------------------------------------------------------------------
   function body() {
-    const out = [halo(COVER, 0, 6)];
+    const out = [];
     // the slide case, on the back: a shallow tray with grip ribs down both long sides
     out.push(
       S(k.slabOf(COVER, 0, 4, P, 8, 0.4), {
@@ -57,6 +57,7 @@ export function build() {
     for (let y = -60; y <= 60; y += 4) ribs.push(k.segment([COVER.x + COVER.w, y, 0.6], [COVER.x + COVER.w, y, 3.4], P));
     out.push(L(ribs.join(""), { tone: "faint" }));
     out.push(S(k.slabOf(CALC, 4, 4.6, P, 8), { tone: "lo" }));
+    const caseSvg = mat("case", ...out.splice(0));
     out.push(
       S(k.slabOf(CALC, 8.6, H - 8.6, P, 8, 1.2), {
         tone: "mid",
@@ -79,8 +80,8 @@ export function build() {
       legends.push(k.lineOnTop([key.x - key.w / 2 + 0.6, y], [key.x - 0.8, y], H, P));
       if (key.kind !== "num" || key.id === "0") legends.push(k.lineOnTop([key.x + 1.6, y], [key.x + key.w / 2 - 1.4, y], H, P));
     }
-    out.push(L(legends.join(""), { tone: "faint", free: true }));
-    return out.join("");
+    out.push(L(legends.join(""), { tone: "faint", free: true, className: "ti-legend" }));
+    return halo(COVER, 0, 6) + caseSvg + mat("body", ...out);
   }
 
   // what each key says on a TI-84 Plus CE
@@ -103,7 +104,8 @@ export function build() {
     const text = LEGEND[key.id] || "";
     const size = /^\d$/.test(text) ? 3.6 : [...text].length <= 3 ? 2.9 : [...text].length <= 5 ? 2.3 : 1.9;
     const label = text ? k.faceTextSvg(k.topMatrix([key.x, key.y + size * 0.36], H + h, P, "x"), text, { size, tone: "hi", anchor: "middle" }) : "";
-    return `<g class="ti-key" data-key="${key.id}">${S(k.slabOf(plan, H, h, P, 3, 0.35), { tone: "mid", className: cls })}${dish}${label}</g>`;
+    const m = key.id === "2nd" ? "key2nd" : key.id === "alpha" ? "keyalpha" : key.kind === "num" || key.kind === "enter" ? "keywhite" : "keyblack";
+    return `<g class="ti-key m m-${m}" data-key="${key.id}">${S(k.slabOf(plan, H, h, P, 3, 0.35), { tone: "mid", className: cls })}${dish}${label}</g>`;
   }
 
   function dpad() {
@@ -127,49 +129,85 @@ export function build() {
     };
     const names = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
     for (const [name, dir] of Object.entries(names)) out.push(`<path class="ti-arrow" data-arrow="${name}" d="${arrow(dir)}"/>`);
-    return out.join("");
+    return mat("keyblack", ...out);
   }
 
-  // ---- the pen from The Naked Gun (1988): a sword cane in a ballpoint ------------
-  // The back half is the handle; pull it and a curved, samurai-style blade comes
-  // out of the front half, which is the scabbard. Click it to draw or sheathe.
-  const PEN = { axis: G.unit3([0.16, 1, 0]), o: [70, -84], r: 3.4, seam: 62, blade: 58, draw: 52 };
+  // ---- the pen from The Naked Gun (1988): a sword cane in an executive pen ---------
+  // A fat black-lacquer ballpoint with gold furniture, lying beside the
+  // calculator, nib away from the viewer. The front 80 mm (nib and barrel) is the
+  // scabbard; the back half, with the clip, is the grip. Click it and the grip
+  // slides back 66 mm on a curved, single-edged blade with a brass collar
+  // (habaki) at its root, a ridge line (shinogi) and a wavy temper line (hamon).
+  // Click again to sheathe it. World units are millimetres.
+  const PEN = { axis: G.unit3([0.05, 1, 0]), o: [64, -102], r: 4.6, mouth: 81.5, blade: 70, draw: 66 };
   function pen() {
-    const { axis, r, seam, blade } = PEN;
+    const { axis, r, mouth, blade } = PEN;
     const F = G.frameAlong([...PEN.o, r], axis);
+    const across = G.unit3([axis[1], -axis[0], 0]); // horizontal, square to the pen
     const ground = (s) => at([...G.pointOf(F, s, 0, 0).slice(0, 2), 0]);
-    const shadow = `<path class="iso-halo" d="${k.pathOf([ground(2), ground(134)])}" style="fill:none;stroke:var(--anatomy-halo);stroke-width:5px;stroke-linecap:round;filter:blur(3px);opacity:.6;transform:translateY(3px)"/>`;
-    // the blade lies flat at the axis, its spine along one side, with a slight curve (sori)
-    const across = G.unit3([axis[1], -axis[0], 0]);
-    const pt = (s, w) => { const c = G.pointOf(F, s, 0, 0); return [c[0] + across[0] * w, c[1] + across[1] * w]; };
-    const s0 = seam - blade, edge = [], spine = [];
-    for (let i = 0; i <= 24; i++) {
-      const s = s0 + (blade * i) / 24, u = (s - s0) / blade;
-      const sori = 0.9 * Math.sin(Math.PI * u) - 0.9 * u;
-      const w = u < 0.12 ? 2.1 * Math.sqrt(u / 0.12) : 2.1 - 0.4 * u;
-      edge.push(pt(s, sori - w)); spine.push(pt(s, sori + w * 0.8));
+    const shadowOf = (s0, s1, w) => `<path class="iso-halo" d="${k.pathOf([ground(s0), ground(s1)])}" style="fill:none;stroke:var(--anatomy-halo);stroke-width:${w}px;stroke-linecap:round;filter:blur(2.5px);opacity:.7;transform:translateY(2px)"/>`;
+    const top = (s, rr = r) => at(G.pointOf(F, s, rr, Math.PI / 2));
+    const shine = (s0, s1, rr) => L(k.pathOf([top(s0, rr), top(s1, rr)].map((p) => [p[0] - 0.9, p[1] + 0.5])), { tone: "lit", free: true, className: "ti-shine" });
+
+    // the blade: flat, broad face up at the axis, root at the grip's face
+    const s0 = mouth - blade;
+    const flatAt = (s, w) => { const c = G.pointOf(F, s, 0, 0); return [c[0] + across[0] * w, c[1] + across[1] * w]; };
+    const N = 36, edge = [], spine = [], ridge = [], hamon = [];
+    for (let i = 0; i <= N; i++) {
+      const u = i / N, s = s0 + blade * u; // u = 0 at the tip
+      const sori = 1.6 * (1 - u) * (1 - u); // the curve, strongest toward the tip
+      const half = 2.5 + 0.5 * u; // widest at the root
+      const point = u < 0.11 ? Math.sqrt(u / 0.11) : 1; // the kissaki
+      edge.push(flatAt(s, sori - half * point));
+      spine.push(flatAt(s, sori + half * (u < 0.11 ? 0.25 + 0.75 * point : 1)));
+      if (u >= 0.11) ridge.push(at([...flatAt(s, sori + half * 0.32), r + 0.45]));
+      if (u >= 0.06) hamon.push(at([...flatAt(s, sori - half * (0.55 + (u > 0.12 ? 0.12 * Math.sin(u * 47) : 0))), r + 0.45]));
     }
-    const ring = [...edge, ...spine.reverse()];
-    const hamon = [];
-    for (let i = 2; i <= 24; i++) { const s = s0 + (blade * i) / 24, u = (s - s0) / blade; hamon.push(at([...pt(s, 0.9 * Math.sin(Math.PI * u) - 0.9 * u - 0.7 + 0.25 * Math.sin(i * 1.7)), r + 0.3])); }
-    const bladeSvg = S(k.extrude(ring, r - 0.3, 0.6, P, { convex: false }), { tone: "hi", className: "ti-steel" }) + L(k.pathOf(hamon), { tone: "lit", free: true });
-    // scabbard: tip, grip and the front of the barrel
+    const bladePlan = [...edge, ...spine.reverse()];
+    const bladeSvg = mat(
+      "steel",
+      S(k.extrude(bladePlan, r - 0.45, 0.9, P, { convex: false }), { tone: "hi", crease: "none", className: "ti-steel" }),
+      L(k.pathOf(ridge), { tone: "mid", free: true }),
+      L(k.pathOf(hamon), { tone: "lit", free: true, className: "ti-hamon" }),
+    );
+    const habaki = mat("gold", S(G.disc(mouth - 2.4, mouth, 2.6, F, P), { tone: "mid" }));
+
+    // scabbard: ballpoint tip, gold cone, a lacquer step, gold ring, lacquer barrel, gold mouth band
     const sheath = [
-      S(G.solidOf([[0, 0.5], [4, 1.1], [9, 2.6], [12, 3.0]], F, P), { tone: "mid" }),
-      S(G.disc(12, 18, 3.1, F, P), { tone: "mid", inner: k.fadedSvg(G.ribsOf(F, 12, 18, 3.1, 18, P, { fade: [0.1, 0.55] }), { tone: "faint" }) }),
-      S(G.disc(18, seam, r, F, P), { tone: "hi", inner: L(G.arcOf(F, 40, r, P), { tone: "faint" }) }),
+      mat("steel", S(G.solidOf([[0, 0.35], [1.2, 0.6], [2.6, 0.9]], F, P), { tone: "hi" })),
+      mat("gold", S(G.solidOf([[2.6, 1.1], [7, 2.2, 1], [12.5, 3.5, 1], [14, 3.8]], F, P), { tone: "mid", inner: k.fadedSvg(G.ribsOf(F, 3.4, 13.4, 1.3, 16, P, { r1: 3.7, fade: [0.1, 0.55] }), { tone: "lo" }) })),
+      mat("lacquer", S(G.disc(14, 16, 4.3, F, P), { tone: "mid" })),
+      mat("gold", S(G.disc(16, 18.6, 4.75, F, P), { tone: "mid" })),
+      mat("lacquer", S(G.solidOf([[18.6, 4.5], [mouth - 1.6, 4.6]], F, P), { tone: "hi", inner: shine(22, mouth - 4, 4.6) })),
+      mat("gold", S(G.disc(mouth - 1.6, mouth, 4.85, F, P), { tone: "mid" })),
     ].join("");
-    // handle: a thin guard (tsuba) at the seam, the back of the barrel, the clip and the cap
-    const c0 = G.pointOf(F, 96, r, Math.PI / 2), c1 = G.pointOf(F, 117, r, Math.PI / 2);
-    const handle = [
-      S(G.disc(seam, seam + 1.2, r + 0.5, F, P), { tone: "mid" }),
-      S(G.disc(seam + 1.2, 120, r, F, P), { tone: "hi" }),
-      S(G.disc(120, 128, 3.0, F, P), { tone: "mid" }),
-      S(G.solidOf([[128, 2.5], [134, 2.5, 1], [135.6, 1.8, 1], [136.4, 0]], F, P), { tone: "hi" }),
-      L(k.pathOf([at(c0), at(c1)]), { tone: "mid" }),
-      D([at(c0), at(c1)], { size: 0.5, tone: "mid" }),
+
+    // the grip: a gold band (the tsuba), the lacquer barrel, the clip, a gold ring and the domed cap
+    const g0 = mouth;
+    const clip = [];
+    for (let i = 0; i <= 12; i++) clip.push([g0 + 14 + i * 2.6, i === 0 ? 0.6 : 1.1]);
+    const clipPlan = [...clip.map(([s, w]) => flatAt(s, w)), ...clip.slice().reverse().map(([s, w]) => flatAt(s, -w))];
+    const clipTip = G.pointOf(F, g0 + 14 + 31.2, 0, 0);
+    const grip = [
+      mat("gold", S(G.disc(g0, g0 + 1.4, 5.3, F, P), { tone: "mid" })),
+      mat("lacquer", S(G.solidOf([[g0 + 1.4, 4.7], [g0 + 46, 4.6]], F, P), { tone: "hi", inner: shine(g0 + 4, g0 + 13, 4.7) })),
+      mat("gold", S(G.disc(g0 + 46, g0 + 49, 4.7, F, P), { tone: "mid" })),
+      mat("lacquer", S(G.solidOf([[g0 + 49, 4.4], [g0 + 53, 4.2, 1], [g0 + 55.4, 3.3, 1], [g0 + 56.6, 1.8, 1], [g0 + 57, 0]], F, P), { tone: "hi" })),
+      mat(
+        "gold",
+        S(k.extrude(clipPlan, 2 * r - 0.1, 0.7, P, { convex: false }), { tone: "mid" }),
+        S(G.sphereOf([clipTip[0], clipTip[1], 2 * r + 0.4], 1.25, P), { tone: "mid" }),
+        D([at([...flatAt(g0 + 16, 0), 2 * r + 0.6])], { size: 0.45 }),
+      ),
     ].join("");
-    return `<g class="ti-pen" data-pen>${shadow}<g data-pen-draw>${bladeSvg}</g>${sheath}<g data-pen-draw>${handle}</g></g>`;
+    // the bore in the scabbard's mouth, and a clip that shows the blade only past
+    // the mouth (it is painted over the scabbard, so it must not show inside it)
+    const bore = `<path class="ti-bore" d="${G.circleOf(F, mouth, 3.4, P, 40)}"/>`;
+    const c = at(G.pointOf(F, mouth, 0, 0)), c1 = at(G.pointOf(F, mouth + 10, 0, 0));
+    const len = Math.hypot(c1[0] - c[0], c1[1] - c[1]), d = [(c1[0] - c[0]) / len, (c1[1] - c[1]) / len], n = [-d[1], d[0]];
+    const past = [[40, 0], [-40, 0], [-40, 300], [40, 300]].map(([a, b]) => [c[0] + n[0] * a + d[0] * b, c[1] + n[1] * a + d[1] * b]);
+    const clipDef = `<clipPath id="ti-pen-out"><path d="${k.pathOf(past, true)}"/></clipPath>`;
+    return `<g class="ti-pen" data-pen>${clipDef}${shadowOf(1, mouth, 7)}<g data-pen-draw>${shadowOf(mouth + 1, mouth + 57, 8)}</g>${sheath}${bore}<g clip-path="url(#ti-pen-out)"><g data-pen-draw>${bladeSvg}${habaki}</g></g><g data-pen-draw>${grip}</g></g>`;
   }
 
   const sorted = [...keys].sort((a, b) => k.depthOf([a.x, a.y, H], P) - k.depthOf([b.x, b.y, H], P));
@@ -191,6 +229,7 @@ export function build() {
   const live = readFileSync(new URL("./ti84-live.js", import.meta.url), "utf8").trim().replace("__DATA__", () => JSON.stringify(DATA));
 
   const css = `
+[data-fig="ti84"] .ti-bore{fill:#030405;stroke:none}
 [data-fig="ti84"] .ti-bezel{fill:var(--anatomy-shade-0);stroke:none}
 [data-fig="ti84"] .ti-glass{fill:var(--ti-lcd);stroke:none}
 [data-fig="ti84"] .ti-num>.iso-top{fill:var(--ti-num-top)}
@@ -215,6 +254,35 @@ export function build() {
 [data-fig="ti84"] .ti-cursor{fill:var(--anatomy-hi);animation:ti-blink 1s steps(1,end) infinite}
 [data-fig="ti84"] .ti-axes{fill:none;stroke:var(--anatomy-mid);stroke-width:.8px}
 [data-fig="ti84"] .ti-curve{fill:none;stroke:var(--anatomy-lit);stroke-width:1.6px;stroke-linejoin:round}
+${materialCss("ti84", {
+  ...BENCH,
+  case: { base: "#1c1d20" }, // the black slide case
+  body: { base: "#1f5fae", top: "#2a6cbd", ink: "#f4f6f8" }, // TI "True Blue"
+  keyblack: { base: "#202226", top: "#2b2d32", ink: "#f2f2f2" },
+  keywhite: { base: "#d9dad6", top: "#ecece8", ink: "#16181b", vars: { "--ti-num-top": "#ecece8" } },
+  key2nd: { base: "#3d9ad8", top: "#58aee6", ink: "#0d1a24" },
+  keyalpha: { base: "#58a83c", top: "#6dbd4f", ink: "#0d1a0a" },
+  lacquer: { base: "#141417", top: "#26262b" },
+  gold: { base: "#b8913c", top: "#d9b45c" },
+  steel: { base: "#a9b2b8", top: "#dfe5e8", vars: { "--ti-steel": "#e2e8eb", "--ti-steel-side": "#9aa4aa" } },
+})}
+${REAL} .iso[data-fig="ti84"]{--ti-lcd:#e4ebe8}
+${REAL} [data-fig="ti84"] .ti-bezel{fill:#111215}
+${REAL} [data-fig="ti84"] .ti-shift>.iso-edge{stroke:var(--anatomy-hi)}
+${REAL} [data-fig="ti84"] .ti-legend{stroke:#8fc3ee;opacity:.55}
+${REAL} [data-fig="ti84"] .ti-arrow{fill:#8d939a}
+${REAL} [data-fig="ti84"] .ti-arrow[data-on]{fill:#e8ecef}
+${REAL} [data-fig="ti84"] .ti-status{fill:#cdd6dd}
+${REAL} [data-fig="ti84"] .ti-small{fill:#2a4f93}
+${REAL} [data-fig="ti84"] .ti-text,${REAL} [data-fig="ti84"] .ti-cross,${REAL} [data-fig="ti84"] .ti-cursor{fill:#141618}
+${REAL} [data-fig="ti84"] .ti-cross{fill:none;stroke:#141618}
+${REAL} [data-fig="ti84"] .ti-sel{fill:#141618}
+${REAL} [data-fig="ti84"] .ti-sel-off{stroke:#7d868c}
+${REAL} [data-fig="ti84"] .ti-axes{stroke:#2a2d30}
+${REAL} [data-fig="ti84"] .ti-curve{stroke:#1d55d8}
+${REAL} [data-fig="ti84"] .ti-hamon{stroke:#fbfdff;opacity:.9}
+${REAL} [data-fig="ti84"] .ti-shine{stroke:#ffffff;opacity:.4;stroke-width:1.2px}
+${REAL} [data-fig="ti84"] .ti-key:hover .iso-edge,${REAL} [data-fig="ti84"] .ti-pen:hover .iso-edge{stroke:var(--accent,#7ee787)}
 [data-fig="ti84"] .ti-cross{fill:none;stroke:var(--anatomy-hi);stroke-width:1px}
 @keyframes ti-blink{50%{opacity:0}}
 `;

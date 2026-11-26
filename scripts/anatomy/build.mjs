@@ -85,7 +85,8 @@ console.log(figs.map((f) => `  ${f.id} ${(f.svg.length / 1024).toFixed(0)} KB`).
 console.log(`  js ${(js.length / 1024).toFixed(0)} KB, css ${(css.length / 1024).toFixed(0)} KB`);
 
 // --preview <dir>: standalone kit pages per figure (site tokens inlined), for the
-// anatomy skill's capture / line-end tools.
+// anatomy skill's capture / line-end tools. --palette theme previews the site
+// colours instead of the real ones.
 const pi = process.argv.indexOf("--preview");
 if (pi > 0) {
   const dir = process.argv[pi + 1];
@@ -95,7 +96,8 @@ if (pi > 0) {
   const block = site.slice(site.indexOf(".anat .iso{"), site.indexOf(".anat-stage{"));
   const style = `<style>${tokens}${block.replace(".anat .iso{", ".iso .iso-plate,.iso-plate .iso{")}.iso-plate{--anatomy-card:#0d1115;background:#0d1115}${css}</style>`;
   figs.forEach((f, i) => {
-    const body = style + k.plateHtml({ fig: `Fig ${i + 1}`, title: f.title, hint: f.hint, readout: f.readout, body: `<div class="iso-stage anat-fig iso" data-fig="${f.id}">${f.svg}</div>` });
+    const palette = process.argv.includes("--palette") ? process.argv[process.argv.indexOf("--palette") + 1] : "real";
+    const body = `<div data-palette="${palette}">` + style + k.plateHtml({ fig: `Fig ${i + 1}`, title: f.title, hint: f.hint, readout: f.readout, body: `<div class="iso-stage anat-fig iso" data-fig="${f.id}">${f.svg}</div>` }) + "</div>";
     const script = `${kitSource}\n${readFileSync(join(HERE, "helpers.js"), "utf8")}\nconst FIGS = { ${JSON.stringify(f.id)}: ${f.live} };\nconst el = document.querySelector('.anat-fig');\nconst ro = document.querySelector('[data-readout]');\nconst m = FIGS[${JSON.stringify(f.id)}](el, { still: matchMedia('(prefers-reduced-motion: reduce)').matches, say: (t) => { ro.textContent = t; }, poke() {} });\nm.start();`;
     writeFileSync(join(dir, `${f.id}.html`), k.pageHtml({ title: f.title, theme: "dark", body, script, width: 760 }));
   });

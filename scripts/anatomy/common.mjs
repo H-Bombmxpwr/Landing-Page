@@ -26,11 +26,13 @@ export function tools(P) {
 // A bench plate on four feet, with a groove, corner screws and a label plate.
 // Every figure stands on one, so the set reads as one family.
 export function benchPlate(P, PLATE, { h = 10, foot = 5, label } = {}) {
+  return mat("bench", benchPlateRaw(P, PLATE, { h, foot, label }));
+}
+function benchPlateRaw(P, PLATE, { h, foot, label }) {
   const { at, S, L, D, byDepth, halo } = tools(P);
   const out = [halo(PLATE, -h - foot, h)];
   for (const [x, y] of byDepth(k.corners(PLATE, 20))) {
-    out.push(S(k.cylinder(x, y, 7, -h - foot, 1.6, P, 28), { tone: "lo" }));
-    out.push(S(k.cylinder(x, y, 5.4, -h - foot + 1.6, foot - 1.6, P, 28), { tone: "mid" }));
+    out.push(mat("rubber", S(k.cylinder(x, y, 7, -h - foot, 1.6, P, 28), { tone: "lo" }), S(k.cylinder(x, y, 5.4, -h - foot + 1.6, foot - 1.6, P, 28), { tone: "mid" })));
   }
   out.push(S(k.slabOf(PLATE, -h, h, P, 8, 1.6), { tone: "mid", inner: L(k.sideSeam(PLATE, -h + 3, P, 8), { tone: "faint" }) }));
   out.push(L(k.planOutline(k.insetPlan(PLATE, 5), 0, P), { tone: "lo" }));
@@ -58,4 +60,47 @@ export function ruler(P, strip, z = 0, step = 4, every = 5) {
 
 export function figure(label, body) {
   return k.figureSvg({ width: WIDTH, height: HEIGHT, label, body });
+}
+
+// ---- realistic colours -------------------------------------------------------------
+// Each figure can be shown in the site's monochrome theme or in the colours of
+// the real object. The switch is one attribute, data-palette="real" | "theme",
+// on the .anat wrapper (templates/partials/anatomy.html). In theme mode none of
+// the rules below match and every part keeps the kit's tones.
+//
+// A material is a base colour. mat("walnut", svg) wraps parts in a group whose
+// CSS custom properties re-tone everything inside it: the four side shades,
+// the top, the fill, and the line tones, which go darker than the base on a
+// light material and lighter on a dark one. Variables inherit through <use>,
+// so a class on a <use> colours the shared symbol too.
+export const mat = (name, ...svg) => `<g class="m m-${name}">${svg.join("")}</g>`;
+
+const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const hexOf = (c) => "#" + c.map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, "0")).join("");
+export const mix = (a, b, t) => { const A = rgb(a), B = rgb(b); return hexOf(A.map((v, i) => v + (B[i] - v) * t)); };
+const lum = (h) => { const [r, g, b] = rgb(h).map((v) => v / 255); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+
+// the bench plate every figure stands on: bead-blasted, clear-anodised aluminium
+export const BENCH = { bench: { base: "#5b6268", top: "#687077" }, rubber: { base: "#1e1f21" } };
+
+export const REAL = '[data-palette="real"]';
+export function materialCss(fig, mats) {
+  const rules = [`${REAL} [data-fig="${fig}"] .m .iso-face-text{fill:var(--m-ink)}`];
+  for (const [name, m] of Object.entries(typeof mats === "string" ? {} : mats)) {
+    const base = m.base, dark = lum(base) < 0.22;
+    const to = dark ? "#ffffff" : "#000000";
+    const top = m.top || mix(base, "#ffffff", 0.07);
+    const s = [0.46, 0.33, 0.2, 0.09].map((t) => mix(base, "#000000", t));
+    const ln = (dark ? [0.42, 0.28, 0.17, 0.09] : [0.58, 0.42, 0.28, 0.15]).map((t) => mix(base, to, t));
+    const v = {
+      "--anatomy-paper": s[1], "--anatomy-face": s[1], "--anatomy-top": top,
+      "--anatomy-shade-0": s[0], "--anatomy-shade-1": s[1], "--anatomy-shade-2": s[2], "--anatomy-shade-3": s[3],
+      "--anatomy-lit-top": top, "--anatomy-lit-shade": s[2],
+      "--anatomy-hi": ln[0], "--anatomy-mid": ln[1], "--anatomy-lo": ln[2], "--anatomy-faint": ln[3], "--anatomy-dot": ln[0],
+      "--m-ink": m.ink || (dark ? "#eeeae0" : "#17181a"),
+      ...(m.vars || {}),
+    };
+    rules.push(`${REAL} [data-fig="${fig}"] .m-${name}{${Object.entries(v).map(([k2, x]) => `${k2}:${x}`).join(";")}}`);
+  }
+  return rules.join("\n");
 }
