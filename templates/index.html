@@ -2,6 +2,10 @@
 
 {% block title %}Hunter - Home{% endblock %}
 
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/anatomy.css') }}">
+{% endblock %}
+
 {% block content %}
 <section class="hero">
     <div class="hero-shell">
@@ -40,7 +44,7 @@
                 </div>
             </div>
             <div class="hero-visual">
-                {% include "partials/portrait.html" %}
+                {% include "partials/anatomy.html" %}
             </div>
         </div>
     </div>
@@ -134,4 +138,6 @@
 </section>
 {% endblock %}
 
-{% block scripts %}{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/anatomy.js') }}"></script>
+{% endblock %}

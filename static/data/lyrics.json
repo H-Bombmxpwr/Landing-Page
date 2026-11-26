@@ -139,14 +139,29 @@
         "artist": "Ella Langley",
         "lyrics": "A cowboy always finds a way to lead\nDrinkin' Jack all by myself"
     },
-     {
+    {
         "song": "Too Good",
         "artist": "Arlo Parks",
         "lyrics": "Still too stubborn to show that you care\nWatching you lower both your eyes\nIt hurts when you know it's over\nI feel like you never really cared"
     },
-         {
+    {
         "song": "Vaudville Villain",
         "artist": "Viktor Vaughn",
         "lyrics": "On borrowed-time rhymes, gassed by the silver screen\nThey act like their monkey-ass can heal back like Wolverine\nMellow out what y'all bellow out, you got yellow mouth\nWhat happened to the type of spit that used to help a fellow out?"
+    },
+    {
+        "song": "Earrings",
+        "artist": "Malcolm Todd",
+        "lyrics": "You couldn't tell her that you lost 'em\n'Cause you're scared and you're not talking\nSo you think of what to say\nThen save it for another day\n'Cause you just never had the heart\nNow they just drift further apart"
+    },
+    {
+        "song": "Waiting on the World to Change",
+        "artist": "John Mayer",
+        "lyrics": "They say we stand for nothing and\nThere's no way we ever could\nNow we see everything that's going wrong\nWith the world and those who lead it\nWe just feel like we don't have the means\nTo rise above and beat it"
+    },
+    {
+        "song": "Heaven Knows I'm Miserable Now",
+        "artist": "The Smiths",
+        "lyrics": "I was looking for a job and then I found a job\nAnd heaven knows I'm miserable now"
     }
 ]

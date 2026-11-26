@@ -111,6 +111,7 @@
 
   /* Lab games: [name in the terminal, data-trinket id on /lab, blurb]. */
   var LAB_GAMES = [
+    // ['parker',     'parker',     'parker solar probe, 3d anatomy'],   // hidden on /lab for now
     ['life',       'life',       "conway's game of life"],
     ['epicycles',  'fourier',    'fourier transform writes HUNTER'],
     ['chaos-game', 'sierpinski', 'sierpinski triangle from random dots'],

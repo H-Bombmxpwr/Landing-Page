@@ -1,0 +1,234 @@
+// Fig 2: a TI-84 Plus CE graphing calculator lying on the bench, with its
+// slide case on the back and a pencil beside it. The screen runs the real
+// sequence: Y= editor, the function typed key by key, GRAPH drawing left to
+// right in the ZTrig window, then TRACE stepping by the calculator's own
+// pixel step, deltaX = (Xmax - Xmin) / 264.
+import { readFileSync } from "node:fs";
+import { k, G, WIDTH, HEIGHT, tools, benchPlate, figure } from "./common.mjs";
+
+export function build() {
+  const CALC = { x: -43, y: -95, w: 86, d: 190, r: 10 };
+  const COVER = k.insetPlan(CALC, -1.2);
+  const H = 14; // face height
+  const KH = 2.1; // key travel above the face
+  const PLATE = { x: -62, y: -116, w: 156, d: 232, r: 10 };
+  const LCD = { x: -30, y: -80, w: 60, d: 45 };
+  const BEZEL = { x: -37.5, y: -86.5, w: 75, d: 57, r: 3 };
+
+  const P = k.fitProjection(
+    [...k.boxCorners(k.insetPlan(CALC, -6), -6, H + KH + 1), [72, -88, 0], [70 + 0.16 * 200, 100, 0]],
+    WIDTH,
+    HEIGHT,
+    { pad: 8, azimuth: 75, elevation: 56 },
+  );
+  const { at, S, L, D, byDepth, poly, halo } = tools(P);
+
+  // ---- key layout (TI-84 Plus CE) --------------------------------------------
+  const COLS = [-30, -15, 0, 15, 30];
+  const keys = [];
+  const add = (id, x, y, w, d, kind = "fn") => keys.push({ id, x, y, w, d, kind });
+  ["yequ", "window", "zoom", "trace", "graph"].forEach((id, i) => add(id, COLS[i], -26.5, 12.4, 4.6, "top"));
+  ["2nd", "mode", "del"].forEach((id, i) => add(id, COLS[i], -15.5, 11.6, 6.8, id === "2nd" ? "shift" : "fn"));
+  ["alpha", "xtn", "stat"].forEach((id, i) => add(id, COLS[i], -5, 11.6, 6.8, id === "alpha" ? "shift" : "fn"));
+  const GRID = [
+    ["math", "apps", "prgm", "vars", "clear"],
+    ["inv", "sin", "cos", "tan", "pow"],
+    ["sq", "comma", "lp", "rp", "div"],
+    ["log", "7", "8", "9", "mul"],
+    ["ln", "4", "5", "6", "sub"],
+    ["sto", "1", "2", "3", "add"],
+    ["on", "0", "dot", "neg", "enter"],
+  ];
+  const NUM = new Set(["7", "8", "9", "4", "5", "6", "1", "2", "3", "0", "dot", "neg"]);
+  GRID.forEach((row, r) => row.forEach((id, c) => add(id, COLS[c], 6.5 + 11.4 * r, 11.6, 7, NUM.has(id) ? "num" : id === "enter" ? "enter" : "fn")));
+  const PAD = { x: 22.5, y: -10.2, r: 10.6 };
+
+  // ---- body --------------------------------------------------------------------
+  function body() {
+    const out = [halo(COVER, 0, 6)];
+    // the slide case, on the back: a shallow tray with grip ribs down both long sides
+    out.push(
+      S(k.slabOf(COVER, 0, 4, P, 8, 0.4), {
+        tone: "lo",
+        inner: L(k.sideSeam(COVER, 2, P, 8), { tone: "faint" }),
+      }),
+    );
+    const ribs = [];
+    for (let y = -60; y <= 60; y += 4) ribs.push(k.segment([COVER.x + COVER.w, y, 0.6], [COVER.x + COVER.w, y, 3.4], P));
+    out.push(L(ribs.join(""), { tone: "faint" }));
+    out.push(S(k.slabOf(CALC, 4, 4.6, P, 8), { tone: "lo" }));
+    out.push(
+      S(k.slabOf(CALC, 8.6, H - 8.6, P, 8, 1.2), {
+        tone: "mid",
+        inner: L(k.sideSeam(CALC, 10.4, P, 8), { tone: "faint" }),
+      }),
+    );
+    // face: screen bezel, keypad plate outline, label
+    out.push(`<path class="ti-bezel" d="${k.planOutline(BEZEL, H, P, 4)}"/>`);
+    out.push(L(k.planOutline(BEZEL, H, P, 4), { tone: "lo" }));
+    out.push(`<path class="ti-glass" data-part="lcd-bg" d="${poly([[LCD.x, LCD.y, H], [LCD.x + LCD.w, LCD.y, H], [LCD.x + LCD.w, LCD.y + LCD.d, H], [LCD.x, LCD.y + LCD.d, H]], true)}"/>`);
+    out.push(k.faceTextSvg(k.topMatrix([0, -89.6], H, P, "x"), "TI-84 Plus CE", { size: 3.1, tone: "mid", anchor: "middle" }));
+    out.push(D([at([-38, -91, H]), at([38, -91, H])], { size: 0.45, tone: "lo" }));
+    const pad = { x: -38.6, y: -31.4, w: 77.2, d: 118, r: 5 };
+    out.push(L(k.planOutline(pad, H, P, 4), { tone: "faint" }));
+    // second-function and alpha legends: printed rules above each key
+    const legends = [];
+    for (const key of keys) {
+      if (key.kind === "top") continue;
+      const y = key.y - key.d / 2 - 1.5;
+      legends.push(k.lineOnTop([key.x - key.w / 2 + 0.6, y], [key.x - 0.8, y], H, P));
+      if (key.kind !== "num" || key.id === "0") legends.push(k.lineOnTop([key.x + 1.6, y], [key.x + key.w / 2 - 1.4, y], H, P));
+    }
+    out.push(L(legends.join(""), { tone: "faint", free: true }));
+    return out.join("");
+  }
+
+  // what each key says on a TI-84 Plus CE
+  const LEGEND = {
+    yequ: "y=", window: "window", zoom: "zoom", trace: "trace", graph: "graph",
+    "2nd": "2nd", mode: "mode", del: "del", alpha: "alpha", xtn: "X,T,θ,n", stat: "stat",
+    math: "math", apps: "apps", prgm: "prgm", vars: "vars", clear: "clear",
+    inv: "x⁻¹", sin: "sin", cos: "cos", tan: "tan", pow: "^",
+    sq: "x²", comma: ",", lp: "(", rp: ")", div: "÷",
+    log: "log", "7": "7", "8": "8", "9": "9", mul: "×",
+    ln: "ln", "4": "4", "5": "5", "6": "6", sub: "−",
+    sto: "sto→", "1": "1", "2": "2", "3": "3", add: "+",
+    on: "on", "0": "0", dot: ".", neg: "(−)", enter: "enter",
+  };
+  function key(key) {
+    const plan = { x: key.x - key.w / 2, y: key.y - key.d / 2, w: key.w, d: key.d, r: key.kind === "top" ? 2.2 : 1.8 };
+    const h = key.kind === "top" ? 1.3 : KH;
+    const cls = key.kind === "num" ? "ti-num" : key.kind === "shift" ? "ti-shift" : key.kind === "enter" ? "ti-num" : "";
+    const dish = key.kind === "top" ? "" : L(k.planOutline(k.insetPlan(plan, 1.3), H + h, P, 3), { tone: "faint" });
+    const text = LEGEND[key.id] || "";
+    const size = /^\d$/.test(text) ? 3.6 : [...text].length <= 3 ? 2.9 : [...text].length <= 5 ? 2.3 : 1.9;
+    const label = text ? k.faceTextSvg(k.topMatrix([key.x, key.y + size * 0.36], H + h, P, "x"), text, { size, tone: "hi", anchor: "middle" }) : "";
+    return `<g class="ti-key" data-key="${key.id}">${S(k.slabOf(plan, H, h, P, 3, 0.35), { tone: "mid", className: cls })}${dish}${label}</g>`;
+  }
+
+  function dpad() {
+    const { x, y, r } = PAD;
+    const out = [L(k.ring(x, y, r + 1.2, H, P, 48), { tone: "lo" })];
+    out.push(S(k.cylinder(x, y, r, H, 1.9, P, 56, 0.4), { tone: "mid" }));
+    const top = H + 1.9;
+    const diag = [45, 135, 225, 315].map((deg) => {
+      const a = (deg * Math.PI) / 180;
+      return k.lineOnTop([x + Math.cos(a) * 3.4, y + Math.sin(a) * 3.4], [x + Math.cos(a) * (r - 0.15), y + Math.sin(a) * (r - 0.15)], top, P);
+    });
+    out.push(L(diag.join(""), { tone: "faint" }));
+    out.push(L(k.ring(x, y, 3.4, top, P, 24), { tone: "faint" }));
+    const arrow = (dir) => {
+      const [dx, dy] = dir;
+      const c = [x + dx * 6.6, y + dy * 6.6];
+      const tip = [c[0] + dx * 1.6, c[1] + dy * 1.6];
+      const a = [c[0] - dx * 0.8 + dy * 1.5, c[1] - dy * 0.8 - dx * 1.5];
+      const b = [c[0] - dx * 0.8 - dy * 1.5, c[1] - dy * 0.8 + dx * 1.5];
+      return poly([[...tip, top], [...a, top], [...b, top]], true);
+    };
+    const names = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+    for (const [name, dir] of Object.entries(names)) out.push(`<path class="ti-arrow" data-arrow="${name}" d="${arrow(dir)}"/>`);
+    return out.join("");
+  }
+
+  // ---- the pen from The Naked Gun (1988): a sword cane in a ballpoint ------------
+  // The back half is the handle; pull it and a curved, samurai-style blade comes
+  // out of the front half, which is the scabbard. Click it to draw or sheathe.
+  const PEN = { axis: G.unit3([0.16, 1, 0]), o: [70, -84], r: 3.4, seam: 62, blade: 58, draw: 52 };
+  function pen() {
+    const { axis, r, seam, blade } = PEN;
+    const F = G.frameAlong([...PEN.o, r], axis);
+    const ground = (s) => at([...G.pointOf(F, s, 0, 0).slice(0, 2), 0]);
+    const shadow = `<path class="iso-halo" d="${k.pathOf([ground(2), ground(134)])}" style="fill:none;stroke:var(--anatomy-halo);stroke-width:5px;stroke-linecap:round;filter:blur(3px);opacity:.6;transform:translateY(3px)"/>`;
+    // the blade lies flat at the axis, its spine along one side, with a slight curve (sori)
+    const across = G.unit3([axis[1], -axis[0], 0]);
+    const pt = (s, w) => { const c = G.pointOf(F, s, 0, 0); return [c[0] + across[0] * w, c[1] + across[1] * w]; };
+    const s0 = seam - blade, edge = [], spine = [];
+    for (let i = 0; i <= 24; i++) {
+      const s = s0 + (blade * i) / 24, u = (s - s0) / blade;
+      const sori = 0.9 * Math.sin(Math.PI * u) - 0.9 * u;
+      const w = u < 0.12 ? 2.1 * Math.sqrt(u / 0.12) : 2.1 - 0.4 * u;
+      edge.push(pt(s, sori - w)); spine.push(pt(s, sori + w * 0.8));
+    }
+    const ring = [...edge, ...spine.reverse()];
+    const hamon = [];
+    for (let i = 2; i <= 24; i++) { const s = s0 + (blade * i) / 24, u = (s - s0) / blade; hamon.push(at([...pt(s, 0.9 * Math.sin(Math.PI * u) - 0.9 * u - 0.7 + 0.25 * Math.sin(i * 1.7)), r + 0.3])); }
+    const bladeSvg = S(k.extrude(ring, r - 0.3, 0.6, P, { convex: false }), { tone: "hi", className: "ti-steel" }) + L(k.pathOf(hamon), { tone: "lit", free: true });
+    // scabbard: tip, grip and the front of the barrel
+    const sheath = [
+      S(G.solidOf([[0, 0.5], [4, 1.1], [9, 2.6], [12, 3.0]], F, P), { tone: "mid" }),
+      S(G.disc(12, 18, 3.1, F, P), { tone: "mid", inner: k.fadedSvg(G.ribsOf(F, 12, 18, 3.1, 18, P, { fade: [0.1, 0.55] }), { tone: "faint" }) }),
+      S(G.disc(18, seam, r, F, P), { tone: "hi", inner: L(G.arcOf(F, 40, r, P), { tone: "faint" }) }),
+    ].join("");
+    // handle: a thin guard (tsuba) at the seam, the back of the barrel, the clip and the cap
+    const c0 = G.pointOf(F, 96, r, Math.PI / 2), c1 = G.pointOf(F, 117, r, Math.PI / 2);
+    const handle = [
+      S(G.disc(seam, seam + 1.2, r + 0.5, F, P), { tone: "mid" }),
+      S(G.disc(seam + 1.2, 120, r, F, P), { tone: "hi" }),
+      S(G.disc(120, 128, 3.0, F, P), { tone: "mid" }),
+      S(G.solidOf([[128, 2.5], [134, 2.5, 1], [135.6, 1.8, 1], [136.4, 0]], F, P), { tone: "hi" }),
+      L(k.pathOf([at(c0), at(c1)]), { tone: "mid" }),
+      D([at(c0), at(c1)], { size: 0.5, tone: "mid" }),
+    ].join("");
+    return `<g class="ti-pen" data-pen>${shadow}<g data-pen-draw>${bladeSvg}</g>${sheath}<g data-pen-draw>${handle}</g></g>`;
+  }
+
+  const sorted = [...keys].sort((a, b) => k.depthOf([a.x, a.y, H], P) - k.depthOf([b.x, b.y, H], P));
+  const lcdMatrix = k.topMatrix([LCD.x, LCD.y], H, P, "x");
+  const svg = figure(
+    "A TI-84 Plus CE graphing calculator lying on a bench in its slide case, its keys printed with what they do, and beside it the sword-cane pen from The Naked Gun, which draws to show a curved blade. The screen shows the Y= editor as a function is typed key by key, then the graph drawn left to right, then the trace cursor stepping along the curve.",
+    [
+      benchPlate(P, PLATE, { label: { x: 56, y: 82, w: 30, d: 10, r: 1.2 } }),
+      body(),
+      `<g transform="${lcdMatrix}"><clipPath id="ti-clip"><rect x="0" y="0" width="${LCD.w}" height="${LCD.d}"/></clipPath><g clip-path="url(#ti-clip)" data-part="screen"></g><rect class="iso-line" data-tone="lo" x="0" y="0" width="${LCD.w}" height="${LCD.d}" fill="none"/></g>`,
+      dpad(),
+      sorted.map(key).join(""),
+      pen(),
+    ],
+  );
+
+  const DATA = { P, H, LCD, PAD, PEN };
+
+  const live = readFileSync(new URL("./ti84-live.js", import.meta.url), "utf8").trim().replace("__DATA__", () => JSON.stringify(DATA));
+
+  const css = `
+[data-fig="ti84"] .ti-bezel{fill:var(--anatomy-shade-0);stroke:none}
+[data-fig="ti84"] .ti-glass{fill:var(--ti-lcd);stroke:none}
+[data-fig="ti84"] .ti-num>.iso-top{fill:var(--ti-num-top)}
+[data-fig="ti84"] .ti-shift>.iso-top{fill:var(--anatomy-lit-top)}
+[data-fig="ti84"] .ti-shift>.iso-edge{stroke:color-mix(in srgb,var(--anatomy-lit) 55%,var(--anatomy-mid))}
+[data-fig="ti84"] .ti-key,[data-fig="ti84"] .ti-arrow,[data-fig="ti84"] .ti-pen{cursor:pointer}
+[data-fig="ti84"] .ti-pen:hover .iso-edge{stroke:var(--anatomy-hi)}
+[data-fig="ti84"] .ti-key .iso-face-text{pointer-events:none}
+[data-fig="ti84"] .ti-steel>.iso-top{fill:var(--ti-steel)}
+[data-fig="ti84"] .ti-steel>.iso-shade{fill:var(--ti-steel-side)}
+[data-fig="ti84"] .ti-steel>.iso-fill{fill:var(--ti-steel-side)}
+[data-fig="ti84"] .ti-key:hover .iso-edge{stroke:var(--anatomy-hi)}
+[data-fig="ti84"] .ti-key[data-down] .iso-edge{stroke:var(--anatomy-lit)}
+[data-fig="ti84"] .ti-arrow{fill:var(--anatomy-lo);stroke:none}
+[data-fig="ti84"] .ti-arrow[data-on]{fill:var(--anatomy-lit)}
+[data-fig="ti84"] .ti-status{fill:var(--ti-status)}
+[data-fig="ti84"] .ti-small{fill:var(--anatomy-mid);font-family:var(--anatomy-mono);font-size:2.1px;letter-spacing:.02em}
+[data-fig="ti84"] .ti-text{fill:var(--anatomy-hi);font-family:var(--anatomy-mono);font-size:4.2px}
+[data-fig="ti84"] .ti-readout{font-size:3.4px}
+[data-fig="ti84"] .ti-sel{fill:var(--anatomy-lit)}
+[data-fig="ti84"] .ti-sel-off{fill:none;stroke:var(--anatomy-lo);stroke-width:.3}
+[data-fig="ti84"] .ti-cursor{fill:var(--anatomy-hi);animation:ti-blink 1s steps(1,end) infinite}
+[data-fig="ti84"] .ti-axes{fill:none;stroke:var(--anatomy-mid);stroke-width:.8px}
+[data-fig="ti84"] .ti-curve{fill:none;stroke:var(--anatomy-lit);stroke-width:1.6px;stroke-linejoin:round}
+[data-fig="ti84"] .ti-cross{fill:none;stroke:var(--anatomy-hi);stroke-width:1px}
+@keyframes ti-blink{50%{opacity:0}}
+`;
+
+  return {
+    id: "ti84",
+    tab: "ti-84",
+    file: "calc/ti84-plus-ce.anatomy",
+    title: "TI-84 Plus CE",
+    hint: "Click keys · type a function · click the pen",
+    readout: "Y1= · ZTrig window",
+    svg,
+    css,
+    live,
+    controls: `<label>Y1= <input type="text" data-ti="fn" value="sin(X)" spellcheck="false" autocomplete="off" aria-label="Function to graph"></label><button type="button" class="lab-btn" data-ti="graph">graph</button><button type="button" class="lab-btn" data-ti="trace">trace</button><select data-ti="zoom" aria-label="Zoom"><option>ZTrig</option><option>ZStandard</option><option>ZDecimal</option></select>`,
+  };
+}

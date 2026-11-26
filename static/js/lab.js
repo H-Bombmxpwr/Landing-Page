@@ -10,6 +10,8 @@
  *   mandelbrot endless zoom: auto-dives when idle, hold to steer your own
  *   resistor   4-band color code, reverse lookup to E24, and a quiz
  *   adder      4-bit ripple-carry adder whose carry visibly ripples
+ *   parker     Parker Solar Probe in WebGL: parts to click, a live orbit
+ *              (the model and renderer live in lab-parker*.js)
  *
  * Every card also gets a fullscreen toggle (see the end of the file).
  *
@@ -1827,6 +1829,15 @@
     setAuto(auto);
     resizers.push(setup);
     loop(card, frame);
+  };
+
+  /* ---------- parker ------------------------------------------------------ */
+
+  trinkets.parker = function (card) {
+    if (!window.labParker) return;
+    window.labParker(card, {
+      loop: loop, action: action, palette: palette, resizers: resizers, reduceMotion: reduceMotion
+    });
   };
 
   /* ---------- fullscreen -------------------------------------------------- */

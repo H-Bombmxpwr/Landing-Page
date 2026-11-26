@@ -1,0 +1,30 @@
+{# Home-page anatomy figures: four isometric machines that auto-cycle.
+   The drawings are generated into partials/anatomy_figs.html by
+   scripts/anatomy/build.mjs; static/js/anatomy.js runs whichever is on show. #}
+<figure class="anat" data-anat data-lyrics-url="{{ url_for('static', filename='data/lyrics.json') }}">
+    <figcaption class="portrait-bar">
+        <span class="portrait-dots" aria-hidden="true">&#9679; &#9679; &#9679;</span>
+        <span class="portrait-file" data-anat-file>chess/kings.anatomy</span>
+        <span class="portrait-visits"><span id="visit-count-text">{{ "{:,}".format(visit_count) }}</span> logged in</span>
+    </figcaption>
+
+    <div class="anat-stage">
+        <div class="anat-corners" aria-hidden="true">
+            <span class="anat-corner" data-corner="fig" data-anat-fig>fig 01</span>
+            <span class="anat-corner" data-corner="title" data-anat-title></span>
+            <span class="anat-corner" data-corner="hint" data-anat-hint></span>
+        </div>
+        {% include "partials/anatomy_figs.html" %}
+    </div>
+
+    <p class="anat-readout" data-anat-readout aria-live="off"></p>
+    {% include "partials/anatomy_ctrls.html" %}
+
+    <div class="portrait-tabs" role="tablist" aria-label="Anatomy figure">
+        <button type="button" class="portrait-tab" role="tab" data-anat-tab="0" aria-selected="true">chess</button>
+        <button type="button" class="portrait-tab" role="tab" data-anat-tab="1" aria-selected="false">ti-84</button>
+        <button type="button" class="portrait-tab" role="tab" data-anat-tab="2" aria-selected="false">mixer</button>
+        <button type="button" class="portrait-tab" role="tab" data-anat-tab="3" aria-selected="false">lc-3</button>
+        <span class="portrait-progress" data-anat-progress aria-hidden="true"></span>
+    </div>
+</figure>

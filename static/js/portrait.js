@@ -1,12 +1,11 @@
 /* Interactive terminal portrait.
  *
  * Replaces the old static headshot. Renders into any [data-portrait] shell
- * (see templates/partials/portrait.html) and cycles four modes:
+ * (see templates/partials/portrait.html) and cycles three modes:
  *
- *   0 scope   CRT oscilloscope with phosphor persistence; mouse bends the trace
- *   1 ascii   character-grid bust; pupils track the cursor, blinks, glitches
- *   2 sch     animated schematic "self-portrait"; hover a block for its datasheet
- *   3 id      booting `whoami --verbose` card with a live DC clock
+ *   0 ascii   character-grid bust; pupils track the cursor, blinks, glitches
+ *   1 sch     animated schematic "self-portrait"; hover a block for its datasheet
+ *   2 id      booting `whoami --verbose` card with a live DC clock
  *
  * Text modes paint two stacked <pre> layers (dim structure / lit features) so
  * we get two-tone phosphor without a span per cell. Everything inherits the
@@ -21,13 +20,11 @@
   var CYCLE_MS = 58000;
 
   /* Named so reordering the modes stays a one-line change. */
-  var M_SCOPE = 0;
-  var M_ASCII = 1;
-  var M_SCH = 2;
-  var M_ID = 3;
+  var M_ASCII = 0;
+  var M_SCH = 1;
+  var M_ID = 2;
 
   var MODES = [
-    { file: 'dev/scope0', status: '> move to sweep timebase + knob, click for next waveform' },
     { file: 'img/portrait.ascii', status: '> hover to look around, click to grin' },
     { file: 'hunter.sch', status: '> hover a block for its datasheet' },
     { file: 'hunter@local — id', status: '> whoami --verbose' }
@@ -392,336 +389,6 @@
     return { dim: join(dim), lit: join(lit) };
   }
 
-  /* ---------- mode 0: oscilloscope (canvas) ------------------------------ */
-
-  var TWO_PI = Math.PI * 2;
-  /* 10 horizontal divisions at 0.50 ms/div — fixes the timebase so the
-   * frequency readout is a real consequence of the cursor, not decoration. */
-  var TIMESPAN_MS = 5.0;
-  var MS_PER_DIV = TIMESPAN_MS / 10;
-  var V_PER_DIV = 1.0;
-  /* a normalized amplitude of 1.0 spans 2 vertical divisions */
-  var V_PER_UNIT = V_PER_DIV * 2;
-
-  /* Signals you would actually put on a bench scope. Each fn(p, v) takes a
-   * cycle phase p in [0,1) and the knob value v, and returns volts normalized
-   * so 1.0 == 2 divisions. `cycles` caps how many periods the horizontal
-   * cursor can sweep onto the screen; `param` is what the vertical cursor
-   * controls, so every trace has a second axis worth exploring. */
-  var WAVEFORMS = [
-    {
-      name: 'SINE',
-      cycles: 8,
-      param: {
-        label: 'OFFS', min: -1.4, max: 1.4,
-        fmt: function (v) { return (v >= 0 ? '+' : '') + v.toFixed(2) + ' V'; }
-      },
-      fn: function (p, v) { return Math.sin(TWO_PI * p) + v / V_PER_UNIT; }
-    },
-    {
-      name: 'SQUARE',
-      cycles: 6,
-      /* summed odd harmonics — the overshoot and ringing that appear as you
-       * cut harmonics is Gibbs, which is what a bandwidth-limited square
-       * genuinely looks like through a scope front end */
-      param: {
-        label: 'BW', min: 1, max: 21, snap: 2,
-        fmt: function (v) { return v.toFixed(0) + ' harm'; }
-      },
-      fn: function (p, v) {
-        var s = 0;
-        for (var k = 1; k <= v; k += 2) s += Math.sin(TWO_PI * k * p) / k;
-        return s * (4 / Math.PI) * 0.8;
-      }
-    },
-    {
-      name: 'TRIANGLE',
-      cycles: 6,
-      /* the symmetry knob on a function generator: 50% is a triangle, the
-       * ends are rising and falling ramps */
-      param: {
-        label: 'SYM', min: 0.04, max: 0.96,
-        fmt: function (v) { return (v * 100).toFixed(0) + '%'; }
-      },
-      fn: function (p, v) {
-        return p < v ? (2 * p / v - 1) : (1 - 2 * (p - v) / (1 - v));
-      }
-    },
-    {
-      name: 'PWM',
-      cycles: 6,
-      param: {
-        label: 'DUTY', min: 0.05, max: 0.95,
-        fmt: function (v) { return (v * 100).toFixed(0) + '%'; }
-      },
-      fn: function (p, v) { return p < v ? 0.85 : -0.85; }
-    },
-    {
-      name: 'RC STEP',
-      cycles: 3,
-      /* capacitor charging and discharging through a resistor */
-      param: {
-        label: 'TAU', min: 0.015, max: 0.3,
-        fmt: function (v, periodMs) { return (v * periodMs * 1000).toFixed(0) + ' µs'; }
-      },
-      fn: function (p, v) {
-        return p < 0.5 ? 1 - 2 * Math.exp(-p / v)
-                       : -1 + 2 * Math.exp(-(p - 0.5) / v);
-      }
-    },
-    {
-      name: 'RINGING',
-      cycles: 3,
-      /* underdamped second-order step response */
-      param: {
-        label: 'ZETA', min: 0.02, max: 0.7,
-        fmt: function (v) { return v.toFixed(2); }
-      },
-      fn: function (p, v) {
-        /* y(t) = 1 - e^-zwt (cos wd t + z/sqrt(1-z^2) sin wd t), then shifted
-         * so the trace steps between two levels instead of settling on the
-         * centre line — a heavily damped step should still look like a step */
-        var wn = TWO_PI * 4;
-        var rt = Math.sqrt(1 - v * v);
-        var wd = wn * rt;
-        var y = 1 - Math.exp(-v * wn * p) *
-                (Math.cos(wd * p) + (v / rt) * Math.sin(wd * p));
-        return -0.8 + y * 1.3;
-      }
-    },
-    {
-      name: 'RECTIFIER',
-      cycles: 5,
-      /* full-wave rectified mains with a smoothing cap: the knob trades
-       * ripple for DC exactly the way a bigger reservoir cap does */
-      param: {
-        label: 'CAP', min: 0, max: 1,
-        fmt: function (v) { return (v * 100).toFixed(0) + '%'; }
-      },
-      fn: function (p, v) {
-        var raw = Math.abs(Math.sin(TWO_PI * p));
-        var out = raw;
-        if (v > 0.001) {
-          /* Time since the last rectified peak, wrapped peak-to-peak so the
-           * cap keeps discharging across the half-cycle boundary instead of
-           * snapping back to full. The +0.08 floor keeps a little ripple at
-           * max: no real reservoir cap gives a perfectly flat rail. */
-          var d = ((p * 2) % 1) - 0.25;
-          if (d < 0) d += 1;
-          out = Math.max(raw, Math.exp(-d * ((1 - v) * 14 + 0.08)));
-        }
-        return out * 1.6 - 0.8;
-      }
-    },
-    {
-      name: 'AM',
-      cycles: 2,
-      param: {
-        label: 'DEPTH', min: 0, max: 0.95,
-        fmt: function (v) { return (v * 100).toFixed(0) + '%'; }
-      },
-      fn: function (p, v) {
-        return Math.sin(TWO_PI * p * 10) * (1 + v * Math.sin(TWO_PI * p)) / (1 + v);
-      }
-    }
-  ];
-
-  function Scope(canvas) {
-    this.canvas = canvas;
-    this.ctx = canvas.getContext('2d');
-    this.wave = 0;
-    this.aim = { x: 0.5, y: 0.5 };
-    this.sweep = 0;
-    this.buf = [];
-    this.meas = '';
-    this.w = 0;
-    this.h = 0;
-  }
-
-  Scope.prototype.resize = function (w, h) {
-    if (!w || !h) return;
-    var dpr = Math.min(window.devicePixelRatio || 1, 2);
-    this.canvas.width = Math.round(w * dpr);
-    this.canvas.height = Math.round(h * dpr);
-    this.canvas.style.width = w + 'px';
-    this.canvas.style.height = h + 'px';
-    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    this.ctx.clearRect(0, 0, w, h);
-    this.w = w;
-    this.h = h;
-  };
-
-  /* The measurement line shown under the stage, recomputed each draw. */
-  Scope.prototype.readout = function () {
-    return this.meas || MODES[M_SCOPE].status;
-  };
-
-  function formatHz(f) {
-    return f >= 1000 ? (f / 1000).toFixed(2) + ' kHz' : f.toFixed(0) + ' Hz';
-  }
-
-  Scope.prototype.draw = function (dt, colors) {
-    var ctx = this.ctx;
-    var w = this.w;
-    var h = this.h;
-    if (!w || !h) return;
-
-    /* phosphor decay: veil the whole screen a touch each frame */
-    ctx.fillStyle = colors.fade;
-    ctx.fillRect(0, 0, w, h);
-
-    var pad = Math.round(h * 0.07);
-    var gx = pad;
-    var gy = pad;
-    var gw = w - pad * 2;
-    var gh = h - pad * 2 - Math.round(h * 0.1);
-    var i, lx, ly;
-
-    /* graticule: the standard 10 x 8 divisions */
-    ctx.strokeStyle = colors.grid;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    for (i = 0; i <= 10; i++) {
-      lx = Math.round(gx + (gw * i) / 10) + 0.5;
-      ctx.moveTo(lx, gy);
-      ctx.lineTo(lx, gy + gh);
-    }
-    for (i = 0; i <= 8; i++) {
-      ly = Math.round(gy + (gh * i) / 8) + 0.5;
-      ctx.moveTo(gx, ly);
-      ctx.lineTo(gx + gw, ly);
-    }
-    ctx.stroke();
-
-    var oy = gy + gh / 2;
-    var ox = gx + gw / 2;
-
-    /* centre axes carry the fine ticks on a real tube */
-    ctx.strokeStyle = colors.axis;
-    ctx.beginPath();
-    ctx.moveTo(gx, Math.round(oy) + 0.5);
-    ctx.lineTo(gx + gw, Math.round(oy) + 0.5);
-    ctx.moveTo(Math.round(ox) + 0.5, gy);
-    ctx.lineTo(Math.round(ox) + 0.5, gy + gh);
-    var tick = Math.max(2, h * 0.014);
-    if (gw / 50 >= 6) {
-      for (i = 1; i < 50; i++) {
-        lx = Math.round(gx + (gw * i) / 50) + 0.5;
-        ctx.moveTo(lx, oy - tick);
-        ctx.lineTo(lx, oy + tick);
-      }
-      for (i = 1; i < 40; i++) {
-        ly = Math.round(gy + (gh * i) / 40) + 0.5;
-        ctx.moveTo(ox - tick, ly);
-        ctx.lineTo(ox + tick, ly);
-      }
-    }
-    ctx.stroke();
-
-    /* ---- the signal ---- */
-    var wave = WAVEFORMS[this.wave];
-    var p = wave.param;
-    var cycles = 0.6 + this.aim.x * (wave.cycles - 0.6);
-    var knob = p.min + (1 - this.aim.y) * (p.max - p.min);
-    if (p.snap) knob = p.min + Math.round((knob - p.min) / p.snap) * p.snap;
-    knob = Math.max(p.min, Math.min(p.max, knob));
-
-    var freq = cycles / (TIMESPAN_MS / 1000);
-    var periodMs = TIMESPAN_MS / cycles;
-
-    var steps = Math.max(240, Math.round(gw));
-    var ay = gh / 4;
-    var buf = this.buf;
-    var lo = 1e9;
-    var hi = -1e9;
-    for (i = 0; i <= steps; i++) {
-      var val = wave.fn(((i / steps) * cycles) % 1, knob);
-      if (val < lo) lo = val;
-      if (val > hi) hi = val;
-      /* a scope clips at the graticule edge rather than drawing off-screen */
-      buf[i] = Math.max(gy, Math.min(gy + gh, oy - val * ay));
-    }
-
-    ctx.strokeStyle = colors.trace;
-    ctx.lineWidth = Math.max(1, h * 0.007);
-    ctx.lineJoin = 'round';
-    ctx.beginPath();
-    for (i = 0; i <= steps; i++) {
-      var px = gx + (gw * i) / steps;
-      if (i === 0) ctx.moveTo(px, buf[i]);
-      else ctx.lineTo(px, buf[i]);
-    }
-    ctx.stroke();
-
-    /* the beam head, sweeping the trace left to right */
-    this.sweep = (this.sweep + dt / 1400) % 1;
-    var head = Math.round(this.sweep * steps);
-    var tail = Math.max(0, head - Math.round(steps * 0.07));
-    ctx.strokeStyle = colors.beam;
-    ctx.lineWidth = Math.max(1.2, h * 0.009);
-    ctx.beginPath();
-    for (i = tail; i <= head; i++) {
-      var bx = gx + (gw * i) / steps;
-      if (i === tail) ctx.moveTo(bx, buf[i]);
-      else ctx.lineTo(bx, buf[i]);
-    }
-    ctx.stroke();
-    ctx.fillStyle = colors.beam;
-    ctx.beginPath();
-    ctx.arc(gx + (gw * head) / steps, buf[head], Math.max(1.5, h * 0.011), 0, TWO_PI);
-    ctx.fill();
-
-    /* trigger level marker on the right rail */
-    var ts = Math.max(3, h * 0.018);
-    ctx.beginPath();
-    ctx.moveTo(gx + gw, oy);
-    ctx.lineTo(gx + gw + ts, oy - ts * 0.7);
-    ctx.lineTo(gx + gw + ts, oy + ts * 0.7);
-    ctx.closePath();
-    ctx.fill();
-
-    this.meas = '> ' + wave.name + '  ·  f ' + formatHz(freq) +
-                '  ·  Vpp ' + ((hi - lo) * V_PER_UNIT).toFixed(2) + ' V' +
-                '  ·  ' + p.label + ' ' + p.fmt(knob, periodMs);
-
-    /* Readout strip: source left, settings centered, trigger right. Measure
-     * the three pieces and shrink to fit rather than guessing offsets — at
-     * narrow widths the settings text used to run straight through TRIG. */
-    var left = 'CH1  ' + wave.name;
-    var mid = V_PER_DIV.toFixed(2) + 'V/div   ' + MS_PER_DIV.toFixed(2) + 'ms/div';
-    var right = 'TRIG ▲';
-    var font = function (px) { return px + "px 'IBM Plex Mono', 'Consolas', monospace"; };
-
-    var fs = Math.max(7, Math.round(h * 0.052));
-    ctx.font = font(fs);
-    var gap = fs * 1.2;
-    var need = ctx.measureText(left).width + ctx.measureText(mid).width +
-               ctx.measureText(right).width + gap * 2;
-    if (need > gw) {
-      fs = Math.max(5, Math.floor(fs * (gw / need)));
-      ctx.font = font(fs);
-      gap = fs * 1.2;
-    }
-
-    var leftW = ctx.measureText(left).width;
-    var midW = ctx.measureText(mid).width;
-    var rightW = ctx.measureText(right).width;
-    /* centered, but never allowed to cross either neighbour */
-    var midX = Math.min(
-      Math.max(gx + (gw - midW) / 2, gx + leftW + gap),
-      gx + gw - rightW - gap - midW
-    );
-
-    ctx.textBaseline = 'alphabetic';
-    var baseline = h - pad * 0.3;
-    ctx.fillStyle = colors.beam;
-    ctx.fillText(left, gx, baseline);
-    ctx.fillStyle = colors.grid;
-    ctx.fillText(mid, midX, baseline);
-    ctx.fillStyle = colors.beam;
-    ctx.fillText(right, gx + gw - rightW, baseline);
-  };
-
   /* ---------- widget ------------------------------------------------------ */
 
   function now() {
@@ -733,7 +400,6 @@
     this.stage = root.querySelector('[data-portrait-stage]');
     this.dim = root.querySelector('[data-portrait-dim]');
     this.lit = root.querySelector('[data-portrait-lit]');
-    this.canvas = root.querySelector('[data-portrait-canvas]');
     this.hotspots = root.querySelector('[data-portrait-hotspots]');
     this.fileLabel = root.querySelector('[data-portrait-file]');
     this.statusEl = root.querySelector('[data-portrait-status]');
@@ -757,8 +423,6 @@
     this.grin = false;
     this.glitch = 0;
     this.ar = 1.7;
-    this.colors = null;
-    this.scope = new Scope(this.canvas);
 
     this.bind();
     this.measure();
@@ -790,29 +454,14 @@
       var ny = (e.clientY - r.top) / r.height;
       self.target.x = Math.max(-1, Math.min(1, (nx - 0.5) * 2.2));
       self.target.y = Math.max(-1, Math.min(1, (ny - 0.42) * 2.2));
-      self.scope.aim.x = nx;
-      self.scope.aim.y = ny;
     });
 
     this.stage.addEventListener('pointerdown', function () {
-      if (self.mode === M_SCOPE) {
-        self.scope.wave = (self.scope.wave + 1) % WAVEFORMS.length;
-        scopeWave = self.scope.wave;
-        self.canvas.setAttribute('aria-label', ariaFor(M_SCOPE));
-        self.setStatus(self.scope.readout());
-      } else if (self.mode === M_ASCII) {
+      if (self.mode === M_ASCII) {
         self.grin = !self.grin;
         self.glitch = 1;
       }
     });
-
-    /* Drop the cached colors when the phosphor toggle flips. */
-    if (window.MutationObserver) {
-      new MutationObserver(function () {
-        self.colors = null;
-        if (self.mode === M_SCOPE) self.scope.resize(self.stage.clientWidth, self.stage.clientHeight);
-      }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-    }
 
     window.addEventListener('resize', function () { self.measure(); });
 
@@ -848,7 +497,6 @@
       el.style.lineHeight = cellH.toFixed(3) + 'px';
     });
 
-    this.scope.resize(w, h);
     this.layoutHotspots();
   };
 
@@ -905,11 +553,7 @@
     }
   };
 
-  /* mirrors the active scope waveform so ariaFor can name it */
-  var scopeWave = 0;
-
   function ariaFor(mode) {
-    if (mode === M_SCOPE) return 'Oscilloscope trace of a ' + WAVEFORMS[scopeWave].name + ' waveform';
     if (mode === M_ASCII) return 'ASCII art portrait of Hunter wearing headphones';
     if (mode === M_SCH) return 'Schematic self-portrait wiring together education, DJing, chess and sports';
     return 'Terminal ID card for Hunter Baisden';
@@ -926,44 +570,14 @@
       tab.setAttribute('aria-selected', i === self.mode ? 'true' : 'false');
     });
 
-    var isScope = this.mode === M_SCOPE;
-    this.canvas.hidden = !isScope;
-    this.dim.hidden = isScope;
-    this.lit.hidden = isScope;
     this.hotspots.hidden = this.mode !== M_SCH;
 
     if (this.mode === M_SCH) this.buildHotspots();
-    if (isScope) this.scope.resize(this.stage.clientWidth, this.stage.clientHeight);
     if (this.mode === M_ASCII && !reduceMotion) this.glitch = manual ? 1 : 0.6;
 
     var label = ariaFor(this.mode);
     this.lit.setAttribute('aria-label', label);
-    this.canvas.setAttribute('aria-label', label);
   };
-
-  /* Pull the live phosphor colors out of CSS so both themes just work. */
-  Portrait.prototype.themeColors = function () {
-    if (this.colors) return this.colors;
-    var cs = getComputedStyle(document.documentElement);
-    var accent = (cs.getPropertyValue('--accent') || '#9eff8a').trim();
-    var bright = (cs.getPropertyValue('--accent-bright') || accent).trim();
-    var surface = (cs.getPropertyValue('--surface-3') || '#11151a').trim();
-    this.colors = {
-      fade: withAlpha(surface, 0.17),
-      grid: withAlpha(accent, 0.22),
-      axis: withAlpha(accent, 0.4),
-      trace: withAlpha(accent, 0.8),
-      beam: bright
-    };
-    return this.colors;
-  };
-
-  function withAlpha(hex, alpha) {
-    var m = /^#([0-9a-f]{6})$/i.exec(hex.trim());
-    if (!m) return hex;
-    var n = parseInt(m[1], 16);
-    return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + alpha + ')';
-  }
 
   Portrait.prototype.frame = function (t) {
     var dt = Math.min(120, t - this.lastFrame);
@@ -980,12 +594,6 @@
     if (this.progress) {
       var pct = (this.pinned || this.hover || reduceMotion) ? 0 : Math.min(1, elapsed / CYCLE_MS);
       this.progress.style.transform = 'scaleX(' + pct.toFixed(3) + ')';
-    }
-
-    if (this.mode === M_SCOPE) {
-      this.scope.draw(dt, this.themeColors());
-      this.setStatus(this.hover ? this.scope.readout() : MODES[M_SCOPE].status);
-      return;
     }
 
     /* text modes repaint at ~25fps; 60 buys nothing at this grid size */

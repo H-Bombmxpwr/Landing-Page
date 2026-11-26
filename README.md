@@ -10,13 +10,20 @@ persists in `localStorage`.
 
 ## What's on the site
 
-- **Home** — hero card with portrait, quick stats, featured project,
-  links into Personal / Academic, and a rotating lyric block.
+- **Home** — hero card with four live isometric "anatomy" figures that
+  cycle (a full Staunton set you can play against a computer opponent,
+  with a chess clock and lichess-style sounds, a working TI-84 Plus CE, a
+  four-channel DJ mixer with jog wheels that plays and mixes two songs
+  from the lyrics page, and an LC-3 front panel running real programs
+  off punched tape), each with its own control bar,
+  quick stats, featured project, links into Personal / Academic, and a
+  rotating lyric block.
+- **About** — bio, education, the interactive terminal portrait (ascii
+  bust / schematic / id card), and social links.
 - **Personal Projects** & **Academic Projects** — grouped by
   subcategory / university, loaded from `static/data/projects.json`.
 - **Project detail pages** — gallery + lightbox, external links,
   optional embedded most-recent Lichess game for chess-related entries.
-- **About** — bio, education, social links with original brand colors.
 - **Lab** — `/lab`, a grid of small canvas/SVG toys: Game of Life,
   Fourier-transform epicycles that write HUNTER in one stroke (or
   anything you draw), a chaos-game Sierpinski triangle, a chaotic double
@@ -26,8 +33,8 @@ persists in `localStorage`.
   ripple-carry adder with live gate-level and Verilog views. Any card can
   go fullscreen; in the footer terminal, `ls` in `lab/` lists them and
   `ssh <game>` opens one fullscreen. All client-side in `static/js/lab.js`.
-- **Visit counter** — shown as "N logged in" in the home portrait's
-  title bar. SQLite-backed and POST'd once per session from the
+- **Visit counter** — shown as "N logged in" in the title bar of the
+  home figures and the about-page portrait. SQLite-backed and POST'd once per session from the
   client; no IPs or locations are stored.
 - **Lyrics** — `/lyrics` lists the full collection;
   `/api/lyrics/random` powers the home-page rotator and the
@@ -69,6 +76,18 @@ prompt. Once focused, `Tab` completes commands and paths (cwd-aware),
   `terminal-doom.js`, `portrait.js`, etc.). Styles split across
   `static/css/style.css` (site-wide) and `static/css/terminal.css`
   (terminal panel).
+- **Anatomy figures:** drawn with the MIT-licensed iso kit from the
+  anatomy skill (copied to `scripts/anatomy/kit/`). The figure sources
+  are `scripts/anatomy/{chess,ti84,mixer,lc3}.mjs` (live code for three
+  of them in the `*-live.js` files beside them); run
+  `node scripts/anatomy/build.mjs` after editing them. It regenerates
+  the committed outputs `templates/partials/anatomy_figs.html`,
+  `static/anatomy/*.svg` (lazy-loaded), `static/js/anatomy.js` and
+  `static/css/anatomy.css`, so there is still no build step at deploy.
+  The mixer plays 30-second previews of songs from `lyrics.json`, found
+  through the public iTunes Search API from the visitor's browser (both
+  the search and the audio are served with open CORS). Nothing is fetched
+  until the mixer tab is selected, and audio stops when you leave it.
 - **Type:** IBM Plex Mono via Google Fonts.
 - **Vendored:** [Yet Another Doom Clone](https://github.com/carlini/js13k2019-yet-another-doom-clone)
   by Nicholas Carlini, GPL-3.0, under `static/vendor/doom-clone/`
@@ -113,8 +132,10 @@ static/
   data/                       projects.json, lyrics.json
   images/                     portrait + per-project galleries
   vendor/doom-clone/          GPL-3.0 vendored game (unmodified)
+  anatomy/                    generated home-figure SVGs (lazy-loaded)
 scripts/
   convert_images_to_webp.py   one-shot util for prepping images
+  anatomy/                    home-page figure sources + build.mjs (Node)
 ```
 
 ## Deployment

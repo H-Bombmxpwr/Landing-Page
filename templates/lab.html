@@ -2,6 +2,10 @@
 
 {% block title %}Hunter - Lab{% endblock %}
 
+{# Parker Solar Probe card (static/js/lab-parker*.js): built but hidden.
+   Set to true to put it back on the page. #}
+{% set show_parker = false %}
+
 {% block content %}
 <section class="page-shell lab-page">
     <div class="page-panel page-header">
@@ -11,6 +15,44 @@
 
     {# Each [data-trinket] card is wired up by static/js/lab.js. #}
     <div class="lab-grid">
+        {% if show_parker %}
+        <article class="lab-card lab-card--wide" data-trinket="parker">
+            <header class="lab-bar">
+                <span class="lab-name">parker_solar_probe.anatomy</span>
+                <span class="lab-hint">drag to orbit &middot; click a part &middot; click, then scroll to zoom</span>
+            </header>
+            <div class="psp">
+                <div class="lab-stage psp-stage">
+                    <canvas aria-label="Interactive 3D model of NASA's Parker Solar Probe"></canvas>
+                    <span class="psp-fig">fig. 01 &mdash; sun at +z</span>
+                    <svg class="psp-orbit" viewBox="-100 -100 200 200" data-orbit role="img" aria-label="Parker's orbit with Venus and Mercury for scale"></svg>
+                    <div class="psp-tip" data-tip hidden></div>
+                </div>
+                <aside class="psp-panel">
+                    <div class="psp-panel-in">
+                        <div class="psp-detail" data-detail aria-live="polite"></div>
+                        <nav class="psp-index" data-index aria-label="Parts of the probe"></nav>
+                    </div>
+                </aside>
+            </div>
+            <div class="lab-controls">
+                <button type="button" class="lab-btn" data-action="tour">tour</button>
+                <button type="button" class="lab-btn" data-action="explode">explode</button>
+                <button type="button" class="lab-btn" data-action="umbra">shadow cone</button>
+                <span class="psp-sep" aria-hidden="true"></span>
+                <button type="button" class="lab-btn" data-action="play">fly the orbit</button>
+                <label class="lab-range">orbit
+                    <input type="range" min="0" max="1000" value="0" data-day aria-label="Position in the 88-day orbit">
+                    <output data-day-out>day 0</output>
+                </label>
+                <button type="button" class="lab-btn" data-action="peri">perihelion</button>
+                <button type="button" class="lab-btn" data-action="now">now</button>
+            </div>
+            <p class="lab-readout" data-readout></p>
+            <p class="psp-note">Geometry is approximate, sized from public figures. Orbit: Kepler ellipse through perihelion 29 (2026-09-04, 9.86 R&#9737;); temperatures and wing angles come from a simple model calibrated to NASA's numbers.</p>
+        </article>
+        {% endif %}
+
         <article class="lab-card" data-trinket="life">
             <header class="lab-bar">
                 <span class="lab-name">life.c</span>
@@ -184,5 +226,9 @@
 {% endblock %}
 
 {% block scripts %}
+{% if show_parker %}
+<script src="{{ url_for('static', filename='js/lab-parker.js') }}"></script>
+<script src="{{ url_for('static', filename='js/lab-parker-view.js') }}"></script>
+{% endif %}
 <script src="{{ url_for('static', filename='js/lab.js') }}"></script>
 {% endblock %}

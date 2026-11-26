@@ -1,0 +1,573 @@
+// Fig 3: a four-channel DJ controller in the spirit of the Rane Four: four
+// channel strips (gain, three-band EQ, filter, line fader, LED meter), a
+// crossfader, and a deck either side with a jog wheel, pitch fader, eight
+// hot-cue pads, play/cue, an echo paddle and a browse encoder.
+//
+// It is a working mixer. Two 30-second previews of songs from the lyrics page
+// (found through the iTunes Search API, which serves them with open CORS) load
+// onto deck A (channel 1) and deck B (channel 2), and every control acts on
+// the real audio through Web Audio: trim, a kill EQ (low shelf 120 Hz, peak
+// 1 kHz, high shelf 7 kHz, -26..+6 dB), a one-knob low/high-pass filter, the
+// line fader (linear taper), a constant-power crossfader, echo, pitch and the
+// jog wheel (touch stops the platter, drag scratches, scroll nudges). The
+// meters read the real signal after the crossfader. Audio only runs while the
+// mixer tab is selected.
+import { k, WIDTH, HEIGHT, tools, figure } from "./common.mjs";
+
+export function build() {
+  const CASE = { x: -168, y: -104, w: 336, d: 212, r: 9 };
+  const TOP = 22;
+  const CH_X = [-54, -18, 18, 54];
+  const FADER = { y0: 22, y1: 74 };
+  const XF = { y: 92, x0: -44, x1: 44 };
+  const DECK_X = [-121, 121];
+  const JOG = { y: -40, r: 27, dx: [4, -4] }; // jog centre is nudged inward
+  const PITCH = { y0: -64, y1: -16, dx: [-33, 33] };
+  const LED_N = 12;
+  const LED_DB = [-30, -24, -20, -16, -13, -10, -8, -6, -4, -2, 0, 2]; // dBFS thresholds
+
+  const P = k.fitProjection([...k.boxCorners(CASE, 0, TOP + 12)], WIDTH, HEIGHT, { pad: 22, azimuth: 66, elevation: 43 });
+  const { at, S, L, D, byDepth, halo } = tools(P);
+  const items = [];
+  const put = (x, y, svg, bias = 0) => items.push([k.depthOf([x, y, TOP], P) + bias, svg]);
+
+  // ---- knobs ---------------------------------------------------------------------
+  const knobs = [];
+  function knob(id, x, y, r, { value = 0.5, big = false, ticks = true, encoder = false, ctl = "knob" } = {}) {
+    const out = [];
+    if (ticks) {
+      const t = k.radialTicks(x, y, r + 2.4, 11, 5, TOP, [1.0, 1.8], P, (-150 * Math.PI) / 180, (300 * Math.PI) / 180);
+      out.push(L(t.minor, { tone: "lo" }), L(t.major, { tone: "mid" }));
+    }
+    out.push(S(k.cylinder(x, y, r + 0.9, TOP, 1, P, 32), { tone: "lo" }));
+    const h = big ? 7 : 6;
+    out.push(S(k.cylinder(x, y, r, TOP + 1, h - 1.6, P, 36), { tone: "mid" }));
+    out.push(L(k.knurl(x, y, r, TOP + 1.4, TOP + h - 2, encoder ? 40 : 28, P, 0.3), { tone: "lo" }));
+    out.push(S(k.cylinder(x, y, r - 0.7, TOP + h - 1.6, 1.6, P, 36, 0.3), { tone: "hi", crease: "lo" }));
+    const zTop = TOP + h;
+    out.push(`<path data-knob="${id}" class="iso-line" data-tone="hi" data-free="start" style="stroke-width:1.1" d="${pointer(x, y, r - 1.4, zTop, value)}"/>`);
+    knobs.push({ id, x, y, r: r - 1.4, z: zTop, value });
+    put(x, y, ctl ? `<g data-ctl="${ctl}" data-id="${id}">${out.join("")}</g>` : out.join(""));
+  }
+  function pointer(x, y, len, z, v) {
+    const a = ((-150 + 300 * v) * Math.PI) / 180;
+    return k.lineOnTop([x + Math.sin(a) * 1.2, y - Math.cos(a) * 1.2], [x + Math.sin(a) * len, y - Math.cos(a) * len], z, P);
+  }
+
+  // ---- buttons and pads -------------------------------------------------------------
+  function button(x, y, w, d, { h = 1.8, cls = "", data = "" } = {}) {
+    const plan = { x: x - w / 2, y: y - d / 2, w, d, r: Math.min(1.6, w / 4) };
+    put(x, y, `<g${data}>${L(k.planOutline(k.insetPlan(plan, -0.8), TOP, P, 3), { tone: "lo" })}${S(k.slabOf(plan, TOP, h, P, 3, 0.3), { tone: "mid", className: cls })}</g>`);
+  }
+  function roundButton(x, y, r, data, cls) {
+    put(x, y, `<g${data}>${L(k.ring(x, y, r + 0.9, TOP, P, 28), { tone: "lo" })}${S(k.cylinder(x, y, r, TOP, 2, P, 32, 0.3), { tone: "mid", className: cls })}</g>`);
+  }
+
+  // ---- case ------------------------------------------------------------------------
+  function chassis() {
+    const out = [halo(CASE, 0, 8)];
+    for (const [x, y] of byDepth(k.corners(CASE, 16))) out.push(S(k.cylinder(x, y, 6, 0, 3, P, 24), { tone: "lo" }));
+    out.push(S(k.slabOf(k.insetPlan(CASE, 2), 3, 4, P, 8), { tone: "lo" }));
+    out.push(S(k.slabOf(CASE, 7, TOP - 7, P, 8, 1.4), { tone: "mid", inner: L(k.sideSeam(CASE, 10, P, 8), { tone: "faint" }) }));
+    const fy = CASE.y + CASE.d;
+    out.push(L(k.sideRing([-118, fy, 15], 3.2, "y", P, 28) + k.sideRing([-118, fy, 15], 1.6, "y", P, 20), { tone: "mid" }));
+    out.push(L(k.sideRing([-102, fy, 15], 2.4, "y", P, 24) + k.sideRing([-102, fy, 15], 1.1, "y", P, 16), { tone: "mid" }));
+    out.push(`<g transform="${k.sideMatrix([0, fy], 0, P, "left")}">${L(flat(96, 12.4, 112, 17.6, 1.4) + flat(116, 12.4, 132, 17.6, 1.4), { tone: "lo" })}${L(flat(98, 13.4, 103, 16.6, 0.8) + flat(125, 13.4, 130, 16.6, 0.8), { tone: "mid" })}</g>`);
+    const vents = [];
+    for (let y = -80; y <= 60; y += 7) vents.push(k.pathOf(k.roundedPlan({ x: y, y: 11, w: 3.2, d: 7, r: 1.2 }, 3).map(([u, z]) => at([CASE.x + CASE.w, u, z])), true));
+    out.push(L(vents.join(""), { tone: "faint" }));
+    out.push(L(k.planOutline({ x: -76, y: -96, w: 152, d: 198, r: 4 }, TOP, P, 4), { tone: "lo" }));
+    for (const dx of DECK_X) out.push(L(k.planOutline({ x: dx - 38, y: -96, w: 76, d: 198, r: 4 }, TOP, P, 4), { tone: "faint" }));
+    const screws = k.corners(CASE, 5);
+    out.push(L(screws.map(([x, y]) => k.ring(x, y, 1.6, TOP, P, 14)).join(""), { tone: "lo" }));
+    out.push(D(screws.map(([x, y]) => at([x, y, TOP])), { size: 0.45 }));
+    CH_X.forEach((x, c) => {
+      const slot = { x: x - 1.4, y: FADER.y0 - 2, w: 2.8, d: FADER.y1 - FADER.y0 + 4, r: 1.4 };
+      out.push(`<path class="mx-slot" data-ctl="fader" data-id="${c}" d="${k.planOutline(slot, TOP, P, 3)}"/>`);
+      out.push(L(k.planOutline(slot, TOP, P, 3), { tone: "lo" }));
+      const strip = { x: x - 13.4, y: FADER.y0 - 1, w: 4, d: FADER.y1 - FADER.y0 + 2, r: 0.6 };
+      out.push(S(k.slabOf(strip, TOP, 0.4, P, 2), { tone: "lo", crease: "none" }));
+      const t = k.topTicks(FADER.y0, FADER.y1, 2.6, 5, x - 13.4 + 4, TOP + 0.4, [-1.6, -3], P, "y");
+      out.push(L(t.minor, { tone: "lo" }), L(t.major, { tone: "mid" }));
+    });
+    const xs = { x: XF.x0 - 2, y: XF.y - 1.4, w: XF.x1 - XF.x0 + 4, d: 2.8, r: 1.4 };
+    out.push(`<path class="mx-slot" data-ctl="xf" d="${k.planOutline(k.insetPlan(xs, -5), TOP, P, 3)}" style="fill-opacity:.35"/>`);
+    out.push(`<path class="mx-slot" d="${k.planOutline(xs, TOP, P, 3)}"/>`);
+    out.push(L(k.planOutline(xs, TOP, P, 3), { tone: "lo" }));
+    out.push(L(k.planOutline(k.insetPlan(xs, -5), TOP, P, 3), { tone: "faint" }));
+    // pitch fader slots, with a centre detent mark
+    DECK_X.forEach((dx, side) => {
+      const x = dx + PITCH.dx[side];
+      const slot = { x: x - 1.2, y: PITCH.y0 - 2, w: 2.4, d: PITCH.y1 - PITCH.y0 + 4, r: 1.2 };
+      out.push(`<path class="mx-slot" data-ctl="pitch" data-id="${side}" d="${k.planOutline(slot, TOP, P, 3)}"/>`);
+      out.push(L(k.planOutline(slot, TOP, P, 3), { tone: "lo" }));
+      const mid = (PITCH.y0 + PITCH.y1) / 2;
+      const sx = side ? x - 4.6 : x + 2.6;
+      out.push(L(k.planOutline({ x: sx, y: mid - 0.6, w: 2, d: 1.2, r: 0.6 }, TOP, P, 2), { tone: "mid" }));
+    });
+    for (const x of CH_X) out.push(`<path class="mx-meter" d="${k.planOutline({ x: x + 9.6, y: -92, w: 5.2, d: 78, r: 1 }, TOP, P, 2)}"/>`, L(k.planOutline({ x: x + 9.6, y: -92, w: 5.2, d: 78, r: 1 }, TOP, P, 2), { tone: "lo" }));
+    out.push(k.faceTextSvg(k.topMatrix([0, -100], TOP, P, "x"), "FOUR", { size: 3.4, tone: "mid", anchor: "middle" }));
+    return out.join("");
+  }
+  function flat(x0, z0, x1, z1, r) {
+    return k.pathOf(k.roundedPlan({ x: x0, y: z0, w: x1 - x0, d: z1 - z0, r }, 3).map(([u, z]) => [u, -z]), true);
+  }
+
+  // ---- jog wheels --------------------------------------------------------------------
+  const JZ = TOP + 1.2 + 3.4; // platter top
+  function jog(side) {
+    const x = DECK_X[side] + JOG.dx[side], y = JOG.y, r = JOG.r;
+    const out = [];
+    out.push(L(k.ring(x, y, r + 3.6, TOP, P, 96), { tone: "lo" }));
+    out.push(S(k.cylinder(x, y, r + 2.4, TOP, 1.2, P, 96), { tone: "lo" }));
+    out.push(`<g class="mx-platter" data-touch="${side}">${S(k.cylinder(x, y, r, TOP + 1.2, 3.4, P, 96, 0.6), { tone: "mid" })}</g>`);
+    out.push(L(k.knurl(x, y, r, TOP + 1.6, JZ - 0.5, 120, P, 0.3), { tone: "lo" }));
+    out.push(L(k.ring(x, y, r - 3, JZ, P, 96) + k.ring(x, y, 13, JZ, P, 64), { tone: "faint" }));
+    out.push(`<path data-jog-dots="${side}" class="mx-strobe" d=""/>`);
+    out.push(S(k.cylinder(x, y, 11, JZ, 0.6, P, 64), { tone: "lo", className: "mx-jogcap" }));
+    out.push(`<path data-jog-ring="${side}" class="mx-progress" d=""/>`);
+    out.push(`<path data-jog-mark="${side}" class="iso-line" data-tone="lit" style="stroke-width:1.4" d="${k.lineOnTop([x, y - 13.4], [x, y - r + 1.2], JZ, P)}"/>`);
+    put(x, y, `<g data-ctl="jog" data-id="${side}">${out.join("")}</g>`);
+  }
+
+  // ---- channel strips -----------------------------------------------------------------
+  const leds = [];
+  CH_X.forEach((x, c) => {
+    knob(`gain${c}`, x, -84, 5, { value: 0.5 });
+    knob(`hi${c}`, x, -67, 5.4, { value: 0.5 });
+    knob(`mid${c}`, x, -50, 5.4, { value: 0.5 });
+    knob(`low${c}`, x, -33, 5.4, { value: 0.5 });
+    knob(`flt${c}`, x, -13, 6.4, { value: 0.5, big: true });
+    button(x, 8, 9, 5.4, { cls: "mx-cue" });
+    for (let n = 0; n < LED_N; n++) {
+      const y = -20 - n * 6.2;
+      leds.push(`<path class="mx-led" data-led="${c}-${n}"${n >= 10 ? ' data-hot=""' : ""} d="${k.planOutline({ x: x + 10.4, y: y - 2.2, w: 3.6, d: 4.4, r: 0.8 }, TOP, P, 2)}"/>`);
+    }
+  });
+
+  DECK_X.forEach((dx, side) => {
+    const s = side ? -1 : 1; // mirror toward the centre
+    knob(side ? "booth" : "master", dx - 24 * s, -84, 5, { value: side ? 0.62 : 0.6, ctl: side ? "" : "knob" });
+    knob(`fx${side}`, dx - 6 * s, -84, 5.6, { value: 0.45, encoder: true, ticks: false });
+    // echo paddle
+    const px = dx + 20 * s;
+    const pad = { x: px - 6, y: -90, w: 12, d: 12, r: 2 };
+    put(px, -84, `<g data-ctl="echo" data-id="${side}">${S(k.slabOf(pad, TOP, 2.4, P, 3, 0.3), { tone: "mid" })}<g class="mx-paddle">${S(k.slabOf({ x: px - 1.4, y: -95, w: 2.8, d: 12, r: 1.2 }, TOP + 2.4, 2.4, P, 3), { tone: "hi" })}</g></g>`);
+    jog(side);
+    // eight hot-cue pads
+    for (let r = 0; r < 2; r++) {
+      for (let c = 0; c < 4; c++) {
+        const x = dx - 24 + 16 * c, y = 4 + 16 * r;
+        const plan = { x: x - 6.8, y: y - 6.8, w: 13.6, d: 13.6, r: 1.8 };
+        put(x, y, `<g class="mx-pad" data-ctl="pad" data-id="${side}" data-pad="${r * 4 + c}">${L(k.planOutline(k.insetPlan(plan, -0.9), TOP, P, 3), { tone: "lo" })}${S(k.slabOf(plan, TOP, 2.6, P, 3, 0.4), { tone: "mid" })}</g>`);
+      }
+    }
+    [-24, -8, 8, 24].forEach((ox) => button(dx + ox, 36, 12, 4.4, { cls: "mx-mode" }));
+    // transport: cue and play are round, sync and shift square
+    roundButton(dx - 24 * s, 54, 5.6, ` data-ctl="cue" data-id="${side}"`, "mx-cuebtn");
+    roundButton(dx - 9 * s, 54, 5.6, ` data-ctl="play" data-id="${side}"`, "mx-playbtn");
+    button(dx + 8 * s, 54, 11, 7);
+    button(dx + 23 * s, 54, 11, 7);
+    [-24, -8, 8, 24].forEach((ox) => button(dx + ox, 70, 12, 5.4, { cls: "mx-stem" }));
+    knob(`load${side}`, dx - 16 * s, 87, 5.4, { value: 0.5, encoder: true, ticks: false, ctl: "load" });
+    button(dx + 2 * s, 87, 12, 6);
+    knob(side ? "cuemix" : "cuevol", dx + 20 * s, 87, 5, { value: 0.5, ctl: "" });
+  });
+
+  // pitch fader caps (moving)
+  const pitchCap = (side) => {
+    const x = DECK_X[side] + PITCH.dx[side], y = (PITCH.y0 + PITCH.y1) / 2;
+    const plan = { x: x - 4, y: y - 3, w: 8, d: 6, r: 1.2 };
+    return `<g data-ctl="pitch" data-id="${side}"><g data-pitch="${side}">${S(k.slabOf(k.insetPlan(plan, 1.8), TOP, 1.6, P, 2), { tone: "lo" })}${S(k.slabOf(plan, TOP + 1.6, 3.6, P, 3, 0.3), { tone: "hi", crease: "lo" })}${L(k.lineOnTop([plan.x + 0.2, y], [plan.x + plan.w - 0.2, y], TOP + 5.2, P), { tone: "lit" })}</g></g>`;
+  };
+  DECK_X.forEach((dx, side) => put(dx + PITCH.dx[side], (PITCH.y0 + PITCH.y1) / 2, pitchCap(side), 0.5));
+
+  const faderCap = (x, y, horizontal) => {
+    const plan = horizontal ? { x: x - 4, y: y - 6, w: 8, d: 12, r: 1.4 } : { x: x - 6, y: y - 4, w: 12, d: 8, r: 1.4 };
+    const out = [S(k.slabOf(k.insetPlan(plan, 2.4), TOP, 2, P, 2), { tone: "lo" })];
+    out.push(S(k.slabOf(plan, TOP + 2, 5, P, 3, 0.4), { tone: "hi", crease: "lo" }));
+    const z = TOP + 7;
+    out.push(L(horizontal ? k.lineOnTop([x, plan.y + 0.2], [x, plan.y + plan.d - 0.2], z, P) : k.lineOnTop([plan.x + 0.2, y], [plan.x + plan.w - 0.2, y], z, P), { tone: "lit" }));
+    return out.join("");
+  };
+
+  items.sort((a, b) => a[0] - b[0]);
+  const faders = CH_X.map((x, c) => `<g data-ctl="fader" data-id="${c}"><g data-fader="${c}" transform="">${faderCap(x, FADER.y1, false)}</g></g>`).join("");
+  const xfader = `<g data-ctl="xf"><g data-part="xfader" transform="">${faderCap(0, XF.y, true)}</g></g>`;
+
+  const svg = figure(
+    "A four-channel DJ controller in the spirit of the Rane Four: four channel strips with gain, three-band EQ and filter knobs, line faders and LED meters, a crossfader, and a deck on either side with a jog wheel, pitch fader, eight hot-cue pads, play and cue buttons, an echo paddle and a browse encoder. It plays previews of two songs from the lyrics page and every control acts on the sound.",
+    [chassis(), leds.join(""), items.map((i) => i[1]).join(""), faders, xfader],
+  );
+
+  const DATA = {
+    P, TOP, CH_X, FADER, XF, LED_DB, JOG, PITCH, JZ, DECK_X,
+    knobs: Object.fromEntries(knobs.map((n) => [n.id, n])),
+  };
+
+  const live = `(function (root, api) {
+const D = ${JSON.stringify(DATA)};
+const P = D.P;
+const $ = (s) => root.querySelector(s);
+const $$ = (s) => Array.from(root.querySelectorAll(s));
+const leds = [0, 1, 2, 3].map((c) => Array.from({ length: 12 }, (_, n) => $('[data-led="' + c + "-" + n + '"]')));
+const faderEls = [0, 1, 2, 3].map((c) => $('[data-fader="' + c + '"]'));
+const xfEl = $('[data-part="xfader"]');
+const pads = [0, 1].map((d) => $$('[data-pad][data-id="' + d + '"]'));
+const knobEls = {};
+$$("[data-knob]").forEach((e) => { knobEls[e.getAttribute("data-knob")] = e; });
+const jogMarks = [0, 1].map((d) => $('[data-jog-mark="' + d + '"]'));
+const jogDots = [0, 1].map((d) => $('[data-jog-dots="' + d + '"]'));
+const jogRings = [0, 1].map((d) => $('[data-jog-ring="' + d + '"]'));
+const platters = [0, 1].map((d) => $('[data-touch="' + d + '"]'));
+const pitchEls = [0, 1].map((d) => $('[data-pitch="' + d + '"]'));
+const playBtns = $$('[data-ctl="play"]'), cueBtns = $$('[data-ctl="cue"]'), echoEls = $$('[data-ctl="echo"]');
+const C = api.controls;
+const btnPlay = C && C.querySelector('[data-mx="play"]'), btnShuffle = C && C.querySelector('[data-mx="shuffle"]');
+const nowEls = C ? [C.querySelector('[data-mx="a"]'), C.querySelector('[data-mx="b"]')] : [null, null];
+
+// ---- control state -----------------------------------------------------------
+const val = {};
+for (const id in D.knobs) val[id] = D.knobs[id].value;
+const faders = [0.8, 0.85, 0.85, 0.8];
+let xf = 0, master = val.master;
+const W0 = (2 * Math.PI * 100) / 3 / 60; // 33 1/3 rpm in rad/s
+const decks = [0, 1].map((d) => ({
+  ch: d + 1, song: null, buf: null, src: null, playing: false, loading: false,
+  p0: 0, t0: 0, rate: 1, pitch: 0, nudge: 0, touched: false, jogVel: 0, jogAcc: 0, angle: 0,
+  echo: false, nodes: null, level: 0,
+}));
+// deck A is channel 2 and deck B channel 3 (strips are laid out 3-1-2-4 style)
+decks[0].ch = 1; decks[1].ch = 2;
+
+// ---- audio -------------------------------------------------------------------
+let ctx = null, out = null, selected = false, started = false, frame = 0, prev = 0, running = false, lyrics = null;
+const levels = [0, 0, 0, 0];
+const dbOf = (g) => (g > 1e-6 ? 20 * Math.log10(g) : -120);
+const eqDb = (v) => (v < 0.5 ? -26 + 52 * v : (v - 0.5) * 12);
+const trimDb = (v) => (v - 0.5) * 24;
+function nodesFor(deck) {
+  const n = {};
+  n.trim = ctx.createGain();
+  n.low = ctx.createBiquadFilter(); n.low.type = "lowshelf"; n.low.frequency.value = 120;
+  n.mid = ctx.createBiquadFilter(); n.mid.type = "peaking"; n.mid.frequency.value = 1000; n.mid.Q.value = 0.7;
+  n.hi = ctx.createBiquadFilter(); n.hi.type = "highshelf"; n.hi.frequency.value = 7000;
+  n.flt = ctx.createBiquadFilter(); n.flt.type = "lowpass"; n.flt.frequency.value = 22000; n.flt.Q.value = 0.9;
+  n.fader = ctx.createGain(); n.xf = ctx.createGain();
+  n.an = ctx.createAnalyser(); n.an.fftSize = 1024;
+  n.send = ctx.createGain(); n.send.gain.value = 0;
+  n.delay = ctx.createDelay(2); n.fb = ctx.createGain(); n.fb.gain.value = 0.42;
+  n.trim.connect(n.low); n.low.connect(n.mid); n.mid.connect(n.hi); n.hi.connect(n.flt); n.flt.connect(n.fader);
+  n.fader.connect(n.xf); n.xf.connect(n.an); n.xf.connect(out);
+  n.xf.connect(n.send); n.send.connect(n.delay); n.delay.connect(n.fb); n.fb.connect(n.delay); n.delay.connect(out); n.delay.connect(n.an);
+  n.buf = new Float32Array(n.an.fftSize);
+  return n;
+}
+function ensureAudio() {
+  if (!ctx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return false;
+    ctx = new AC();
+    out = ctx.createGain(); out.connect(ctx.destination);
+    decks.forEach((d) => { d.nodes = nodesFor(d); });
+    applyAll();
+  }
+  if (ctx.state === "suspended") ctx.resume();
+  return true;
+}
+const posOf = (d) => {
+  if (!d.buf) return 0;
+  const p = d.playing && ctx ? d.p0 + (ctx.currentTime - d.t0) * d.rate : d.p0;
+  return ((p % d.buf.duration) + d.buf.duration) % d.buf.duration;
+};
+function setRate(d, rate) {
+  if (Math.abs(rate - d.rate) < 1e-4) return;
+  if (ctx) { d.p0 = posOf(d); d.t0 = ctx.currentTime; }
+  d.rate = rate;
+  if (d.src) d.src.playbackRate.setValueAtTime(Math.max(0, rate), ctx.currentTime);
+}
+function startSrc(d, at) {
+  if (d.src) { try { d.src.stop(); } catch (e) {} d.src.disconnect(); d.src = null; }
+  if (!d.buf || !ctx) return;
+  const s = ctx.createBufferSource();
+  s.buffer = d.buf; s.loop = true; s.playbackRate.value = Math.max(0, d.rate);
+  s.connect(d.nodes.trim);
+  s.start(0, at);
+  d.src = s; d.p0 = at; d.t0 = ctx.currentTime;
+}
+function play(d, on) {
+  if (on && !selected) return; // audio only ever runs while the mixer tab is showing
+  if (on && (!d.buf || !ensureAudio())) { if (!d.buf && !d.loading) load(d).then(() => play(d, true)); return; }
+  if (on === d.playing) return;
+  if (on) { startSrc(d, d.p0); d.playing = true; }
+  else { d.p0 = posOf(d); if (d.src) { try { d.src.stop(); } catch (e) {} d.src.disconnect(); d.src = null; } d.playing = false; }
+  api.hold(decks.some((x) => x.playing));
+}
+function jump(d, at) {
+  if (!d.buf) return;
+  if (d.playing) startSrc(d, at); else d.p0 = at;
+}
+function applyDeck(d) {
+  if (!d.nodes) return;
+  const n = d.nodes, c = d.ch, t = ctx.currentTime;
+  n.trim.gain.setTargetAtTime(Math.pow(10, trimDb(val["gain" + c]) / 20), t, 0.02);
+  n.low.gain.setTargetAtTime(eqDb(val["low" + c]), t, 0.02);
+  n.mid.gain.setTargetAtTime(eqDb(val["mid" + c]), t, 0.02);
+  n.hi.gain.setTargetAtTime(eqDb(val["hi" + c]), t, 0.02);
+  const f = val["flt" + c];
+  if (f < 0.48) { n.flt.type = "lowpass"; n.flt.frequency.setTargetAtTime(22000 * Math.pow(60 / 22000, (0.48 - f) / 0.48), t, 0.02); }
+  else if (f > 0.52) { n.flt.type = "highpass"; n.flt.frequency.setTargetAtTime(20 * Math.pow(8000 / 20, (f - 0.52) / 0.48), t, 0.02); }
+  else { n.flt.type = "lowpass"; n.flt.frequency.setTargetAtTime(22000, t, 0.02); }
+  n.fader.gain.setTargetAtTime(faders[c], t, 0.015);
+  const g = xfGains(xf);
+  n.xf.gain.setTargetAtTime(d === decks[0] ? g[0] : g[1], t, 0.01);
+  n.send.gain.setTargetAtTime(d.echo ? 0.55 : 0, t, 0.05);
+  n.delay.delayTime.setTargetAtTime(0.08 + 0.72 * val["fx" + decks.indexOf(d)], t, 0.05);
+}
+function applyAll() { if (!ctx) return; decks.forEach(applyDeck); out.gain.setTargetAtTime(Math.pow(master, 2) * 1.6, ctx.currentTime, 0.02); }
+function xfGains(x) { return [Math.cos((Math.PI / 2) * x), Math.sin((Math.PI / 2) * x)]; }
+
+// ---- songs from the lyrics page, previews from the iTunes Search API ----------
+const norm = (s) => s.toLowerCase().replace(/\\(.*?\\)/g, "").replace(/[^a-z0-9]/g, "");
+async function songs() {
+  if (!lyrics) { const r = await fetch(api.data.lyricsUrl); lyrics = (await r.json()).filter((s) => s.artist && s.song); }
+  return lyrics;
+}
+async function preview(s) {
+  const r = await fetch("https://itunes.apple.com/search?media=music&entity=song&limit=10&term=" + encodeURIComponent(s.artist + " " + s.song));
+  const j = await r.json();
+  const a = norm(s.artist), t = norm(s.song);
+  const ok = (x) => x.previewUrl && norm(x.artistName).includes(a);
+  return j.results.find((x) => ok(x) && norm(x.trackName).startsWith(t)) || j.results.find((x) => ok(x) && norm(x.trackName).includes(t)) || null;
+}
+async function load(d) {
+  if (d.loading) return;
+  d.loading = true; showSongs(); say();
+  const wasPlaying = d.playing;
+  try {
+    ensureAudio();
+    const list = await songs();
+    const other = decks.find((x) => x !== d).song;
+    for (let tries = 0; tries < 6; tries++) {
+      const s = list[Math.floor(Math.random() * list.length)];
+      if ((other && other.song === s.song) || (d.song && d.song.song === s.song)) continue;
+      const hit = await preview(s).catch(() => null);
+      if (!hit) continue;
+      const bytes = await (await fetch(hit.previewUrl)).arrayBuffer();
+      const buf = await ctx.decodeAudioData(bytes);
+      if (d.playing) play(d, false);
+      d.buf = buf; d.song = s; d.p0 = 0;
+      if (wasPlaying && selected) play(d, true);
+      break;
+    }
+  } catch (e) { console.warn("mixer: could not load a preview", e); }
+  d.loading = false; showSongs(); say();
+}
+function showSongs() {
+  decks.forEach((d, i) => { if (nowEls[i]) nowEls[i].textContent = (i ? "B: " : "A: ") + (d.loading ? "loading…" : d.song ? d.song.song + " — " + d.song.artist : "empty"); });
+  if (btnPlay) btnPlay.textContent = decks.some((d) => d.playing) ? "❚❚ pause" : "▶ play";
+}
+async function startAll() {
+  if (!ensureAudio()) return;
+  started = true;
+  await Promise.all(decks.map((d) => (d.buf ? null : load(d))));
+  if (selected) decks.forEach((d) => play(d, true));
+  showSongs();
+}
+function pauseAll() { decks.forEach((d) => play(d, false)); showSongs(); }
+
+// ---- drawing -----------------------------------------------------------------
+const shown = { leds: [-1, -1, -1, -1] };
+const ptr = (kn, v) => { const a = ((-150 + 300 * v) * Math.PI) / 180; return lineOnTop([kn.x + Math.sin(a) * 1.2, kn.y - Math.cos(a) * 1.2], [kn.x + Math.sin(a) * kn.r, kn.y - Math.cos(a) * kn.r], kn.z, P); };
+function drawKnob(id) { if (knobEls[id]) knobEls[id].setAttribute("d", ptr(D.knobs[id], val[id])); }
+function jogCentre(i) { return [D.DECK_X[i] + D.JOG.dx[i], D.JOG.y]; }
+function drawStatic() {
+  faders.forEach((v, c) => faderEls[c].setAttribute("transform", translateAlong(P, [0, (D.FADER.y0 - D.FADER.y1) * v, 0])));
+  xfEl.setAttribute("transform", translateAlong(P, [(D.XF.x1 - D.XF.x0) * (xf - 0.5), 0, 0]));
+  decks.forEach((d, i) => pitchEls[i].setAttribute("transform", translateAlong(P, [0, (d.pitch / 0.08) * ((D.PITCH.y1 - D.PITCH.y0) / 2), 0])));
+  for (const id in val) drawKnob(id);
+}
+function draw(dt) {
+  decks.forEach((d, i) => {
+    // platter: turns with the record, stops under a finger
+    d.angle += (d.playing || d.touched ? d.rate : 0) * W0 * dt;
+    const [cx, cy] = jogCentre(i), r = D.JOG.r, a = d.angle;
+    jogMarks[i].setAttribute("d", lineOnTop([cx + Math.sin(a) * 13.4, cy - Math.cos(a) * 13.4], [cx + Math.sin(a) * (r - 1.2), cy - Math.cos(a) * (r - 1.2)], D.JZ, P));
+    let dots = "";
+    for (let n = 0; n < 32; n++) {
+      const b = a + (n / 32) * Math.PI * 2, [px, py] = iso([cx + Math.sin(b) * (r - 1.6), cy - Math.cos(b) * (r - 1.6), D.JZ], P);
+      dots += "M" + (px + 0.45).toFixed(1) + " " + py.toFixed(1) + "a.45 .45 0 1 0 -.9 0a.45 .45 0 1 0 .9 0";
+    }
+    jogDots[i].setAttribute("d", dots);
+    // the ring on the centre cap shows how far into the preview the deck is
+    let ring = "";
+    if (d.buf) {
+      const f = posOf(d) / d.buf.duration, steps = Math.max(2, Math.ceil(f * 48));
+      for (let n = 0; n <= steps; n++) { const b = (n / steps) * f * Math.PI * 2, [px, py] = iso([cx + Math.sin(b) * 8.4, cy - Math.cos(b) * 8.4, D.JZ + 0.6], P); ring += (n ? "L" : "M") + px.toFixed(1) + " " + py.toFixed(1); }
+    }
+    jogRings[i].setAttribute("d", ring);
+    platters[i].toggleAttribute("data-on", d.touched);
+    playBtns[i].toggleAttribute("data-on", d.playing);
+    echoEls[i].toggleAttribute("data-on", d.echo);
+    const seg = d.buf && d.playing ? Math.floor((posOf(d) / d.buf.duration) * 8) : -1;
+    pads[i].forEach((p) => p.toggleAttribute("data-on", Number(p.getAttribute("data-pad")) === seg));
+  });
+  // meters: real peak level of each deck after the crossfader (incl. echo)
+  for (let c = 0; c < 4; c++) {
+    const d = decks.find((x) => x.ch === c);
+    let peak = 0;
+    if (d && d.nodes && ctx && ctx.state === "running") {
+      d.nodes.an.getFloatTimeDomainData(d.nodes.buf);
+      for (let n = 0; n < d.nodes.buf.length; n++) peak = Math.max(peak, Math.abs(d.nodes.buf[n]));
+    }
+    levels[c] = peak > levels[c] ? peak : levels[c] * Math.exp(-dt / 0.3);
+    const lit = D.LED_DB.filter((t) => dbOf(levels[c]) >= t).length;
+    if (lit !== shown.leds[c]) { leds[c].forEach((e, n) => e.toggleAttribute("data-on", n < lit)); shown.leds[c] = lit; }
+  }
+  say();
+}
+const mmss = (s) => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
+function say() {
+  if (!started && !decks.some((d) => d.buf)) { api.say(selected ? "press ▶ play to load two songs from the lyrics page" : "two decks, four channels"); return; }
+  const deckText = (d, i) => (i ? "B " : "A ") + (d.loading ? "loading" : d.playing ? "▶ " + mmss(posOf(d)) : "❚❚") + (d.pitch ? " " + (d.pitch > 0 ? "+" : "") + (d.pitch * 100).toFixed(1) + "%" : "") + (d.echo ? " echo" : "");
+  const g = xfGains(xf);
+  api.say(decks.map(deckText).join(" · ") + " · xfader " + Math.round(xf * 100) + "% (A " + dbOf(g[0]).toFixed(1).replace("-120.0", "-inf") + " / B " + dbOf(g[1]).toFixed(1).replace("-120.0", "-inf") + " dB)");
+}
+function tick(now) {
+  const dt = prev ? Math.min((now - prev) / 1000, 1 / 20) : 1 / 60;
+  prev = now;
+  decks.forEach((d) => {
+    if (d.touched) { d.jogVel += (d.jogAcc / Math.max(dt, 1e-3) - d.jogVel) * 0.35; d.jogAcc = 0; setRate(d, Math.max(0, Math.min(4, d.jogVel / W0))); }
+    else { d.nudge *= Math.exp(-dt / 0.25); setRate(d, (1 + d.pitch) * (1 + d.nudge)); }
+  });
+  draw(dt);
+  frame = running ? requestAnimationFrame(tick) : 0;
+}
+
+// ---- input -------------------------------------------------------------------
+const ctlOf = (e) => e.target.closest("[data-ctl]");
+function gesture() { api.poke(); }
+const H = {
+  down(e) {
+    const el = ctlOf(e);
+    gesture();
+    if (!el) return false;
+    const kind = el.getAttribute("data-ctl"), id = el.getAttribute("data-id");
+    const hit = { kind, id, el };
+    if (kind === "knob") { hit.v0 = val[id]; return hit; }
+    if (kind === "load") { hit.v0 = val[id]; hit.moved = false; return hit; }
+    if (kind === "jog") {
+      const d = decks[+id], [cx, cy] = jogCentre(+id), [x, y] = floorAt(P, svgPointOf(root, e), D.JZ);
+      hit.a = Math.atan2(x - cx, -(y - cy)); d.touched = true; d.jogVel = d.playing ? d.rate * W0 : 0; d.jogAcc = 0;
+      return hit;
+    }
+    if (kind === "fader" || kind === "xf" || kind === "pitch") { H.move(e, 0, 0, hit); return hit; }
+    if (kind === "pad") { const d = decks[+id]; if (d.buf) { jump(d, (Number(el.getAttribute("data-pad")) / 8) * d.buf.duration); if (!d.playing) play(d, true); } else load(d); return false; }
+    if (kind === "play") { const d = decks[+id]; play(d, !d.playing); showSongs(); return false; }
+    if (kind === "cue") { const d = decks[+id]; play(d, false); d.p0 = 0; showSongs(); return false; }
+    if (kind === "echo") { const d = decks[+id]; d.echo = !d.echo; applyAll(); return false; }
+    return false;
+  },
+  move(e, dx, dy, hit) {
+    const { kind, id } = hit;
+    if (kind === "knob" || kind === "load") {
+      val[id] = clamp01(hit.v0 - (dy - dx * 0.4) / 140);
+      if (Math.abs(dy) + Math.abs(dx) > 4) hit.moved = true;
+      if (id === "master") master = val[id];
+      drawKnob(id); applyAll(); return;
+    }
+    if (kind === "jog") {
+      const d = decks[+id], [cx, cy] = jogCentre(+id), [x, y] = floorAt(P, svgPointOf(root, e), D.JZ);
+      const a = Math.atan2(x - cx, -(y - cy));
+      let da = a - hit.a; if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI;
+      hit.a = a; d.jogAcc += da;
+      return;
+    }
+    const [x, y] = floorAt(P, svgPointOf(root, e), D.TOP);
+    if (kind === "fader") faders[+id] = clamp01((D.FADER.y1 - y) / (D.FADER.y1 - D.FADER.y0));
+    if (kind === "xf") xf = clamp01((x - D.XF.x0) / (D.XF.x1 - D.XF.x0));
+    if (kind === "pitch") { const mid = (D.PITCH.y0 + D.PITCH.y1) / 2, half = (D.PITCH.y1 - D.PITCH.y0) / 2; let p = Math.max(-1, Math.min(1, (y - mid) / half)); if (Math.abs(p) < 0.06) p = 0; decks[+id].pitch = p * 0.08; }
+    drawStatic(); applyAll();
+  },
+  up(e, hit) {
+    if (hit.kind === "jog") { decks[+hit.id].touched = false; }
+    if (hit.kind === "load" && !hit.moved) { load(decks[+hit.id]); }
+  },
+};
+dragOn(root, H);
+root.addEventListener("dblclick", (e) => {
+  const el = ctlOf(e);
+  if (!el) return;
+  const kind = el.getAttribute("data-ctl"), id = el.getAttribute("data-id");
+  if (kind === "knob") { val[id] = D.knobs[id].value; if (id === "master") master = val[id]; }
+  if (kind === "pitch") decks[+id].pitch = 0;
+  drawStatic(); applyAll();
+});
+root.addEventListener("wheel", (e) => {
+  const el = ctlOf(e);
+  if (!el) return;
+  const kind = el.getAttribute("data-ctl"), id = el.getAttribute("data-id");
+  if (kind === "knob") { e.preventDefault(); val[id] = clamp01(val[id] - Math.sign(e.deltaY) * 0.04); if (id === "master") master = val[id]; drawKnob(id); applyAll(); api.poke(); }
+  if (kind === "jog") { e.preventDefault(); decks[+id].nudge = Math.max(-0.3, Math.min(0.3, decks[+id].nudge - Math.sign(e.deltaY) * 0.06)); api.poke(); }
+}, { passive: false });
+if (btnPlay) btnPlay.addEventListener("click", () => { api.poke(); if (decks.some((d) => d.playing)) pauseAll(); else startAll(); });
+if (btnShuffle) btnShuffle.addEventListener("click", () => { api.poke(); ensureAudio(); started = true; decks.forEach((d) => load(d)); });
+document.addEventListener("visibilitychange", () => { if (!ctx) return; if (document.hidden) ctx.suspend(); else if (selected) ctx.resume(); });
+
+drawStatic();
+showSongs();
+return {
+  start() { if (running) return; running = true; prev = 0; frame = requestAnimationFrame(tick); },
+  stop() { running = false; if (frame) cancelAnimationFrame(frame); frame = 0; },
+  select(on, fromClick) {
+    selected = on;
+    if (!on) { pauseAll(); if (ctx) ctx.suspend(); api.hold(false); say(); return; }
+    // opens paused: nothing loads or plays until ▶ play, a deck's play button or a pad
+    if (ctx) ctx.resume();
+    say();
+  },
+};
+})`;
+
+  const css = `
+[data-fig="mixer"] .mx-slot{fill:var(--anatomy-shade-0);stroke:none}
+[data-fig="mixer"] .mx-meter{fill:var(--anatomy-shade-0);stroke:none}
+[data-fig="mixer"] .mx-led{fill:var(--mx-led-off);stroke:none}
+[data-fig="mixer"] .mx-led[data-on]{fill:var(--anatomy-lit)}
+[data-fig="mixer"] .mx-led[data-on][data-hot]{fill:var(--anatomy-red)}
+[data-fig="mixer"] .mx-pad .iso-top{transition:fill .25s}
+[data-fig="mixer"] .mx-pad[data-on] .iso-top{fill:color-mix(in srgb,var(--anatomy-lit) 45%,var(--anatomy-top));transition:none}
+[data-fig="mixer"] .mx-pad[data-on] .iso-edge{stroke:var(--anatomy-lit)}
+[data-fig="mixer"] .mx-cue>.iso-top{fill:var(--anatomy-lit-top)}
+[data-fig="mixer"] .mx-stem>.iso-top{fill:var(--mx-stem-top)}
+[data-fig="mixer"] .mx-mode>.iso-top{fill:var(--mx-mode-top)}
+[data-fig="mixer"] .mx-jogcap>.iso-top{fill:var(--anatomy-shade-0)}
+[data-fig="mixer"] .mx-strobe{fill:var(--anatomy-hi);opacity:.55;stroke:none}
+[data-fig="mixer"] .mx-progress{fill:none;stroke:var(--anatomy-lit);stroke-width:1.4px;stroke-linecap:round}
+[data-fig="mixer"] [data-touch][data-on] .iso-edge{stroke:var(--anatomy-lit)}
+[data-fig="mixer"] [data-ctl="play"][data-on] .iso-top{fill:color-mix(in srgb,var(--anatomy-lit) 55%,var(--anatomy-top))}
+[data-fig="mixer"] [data-ctl="play"][data-on] .iso-edge,[data-fig="mixer"] [data-ctl="echo"][data-on] .mx-paddle .iso-edge{stroke:var(--anatomy-lit)}
+[data-fig="mixer"] [data-ctl="echo"][data-on] .mx-paddle .iso-top{fill:color-mix(in srgb,var(--anatomy-lit) 45%,var(--anatomy-top))}
+[data-fig="mixer"] [data-ctl]{cursor:pointer;touch-action:none}
+[data-fig="mixer"] [data-ctl="knob"],[data-fig="mixer"] [data-ctl="load"]{cursor:ns-resize}
+[data-fig="mixer"] [data-ctl="fader"],[data-fig="mixer"] [data-ctl="pitch"]{cursor:ns-resize}
+[data-fig="mixer"] [data-ctl="xf"]{cursor:ew-resize}
+[data-fig="mixer"] [data-ctl="jog"]{cursor:grab}
+[data-fig="mixer"] [data-ctl]:hover .iso-edge{stroke:var(--anatomy-hi)}
+`;
+
+  const controls = `<button type="button" class="lab-btn" data-mx="play">▶ play</button><button type="button" class="lab-btn" data-mx="shuffle">⤮ shuffle songs</button><span class="anat-now" data-mx="a">A: empty</span><span class="anat-now" data-mx="b">B: empty</span><span class="anat-credit">previews via Apple iTunes</span>`;
+
+  return {
+    id: "mixer",
+    tab: "mixer",
+    file: "dj/rane-four.anatomy",
+    title: "Four-channel mixer",
+    hint: "Drag knobs, faders and jogs · click pads",
+    readout: "two decks, four channels",
+    svg,
+    css,
+    live,
+    controls,
+  };
+}
