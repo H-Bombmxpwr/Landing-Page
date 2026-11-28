@@ -317,3 +317,6 @@
 [data-palette="real"] [data-fig="lc3"] .lc-holes{fill:#16181b}
 [data-palette="real"] [data-fig="lc3"] .lc-window{fill:#0e0f11}
 [data-palette="real"] [data-fig="lc3"] [data-part="cells"]{stroke:#b49c55}
+
+/* Mobile: the anatomy figures don't fit small screens, so the home page drops them. */
+@media (max-width:720px){.hero-visual:has(.anat){display:none}}
