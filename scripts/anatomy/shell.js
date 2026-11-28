@@ -130,6 +130,8 @@ function Anatomy(shell) {
 }
 
 function init() {
+  // Hidden on mobile (see style.css); don't run the animation there.
+  if (window.matchMedia && window.matchMedia("(max-width: 720px)").matches) return;
   Array.prototype.forEach.call(document.querySelectorAll("[data-anat]"), (shell) => Anatomy(shell));
 }
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);

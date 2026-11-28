@@ -136,10 +136,10 @@ export function build() {
   // A fat black-lacquer ballpoint with gold furniture, lying beside the
   // calculator, nib away from the viewer. The front 80 mm (nib and barrel) is the
   // scabbard; the back half, with the clip, is the grip. Click it and the grip
-  // slides back 66 mm on a curved, single-edged blade with a brass collar
+  // slides back 72 mm, drawing the whole of a curved, single-edged blade with a brass collar
   // (habaki) at its root, a ridge line (shinogi) and a wavy temper line (hamon).
   // Click again to sheathe it. World units are millimetres.
-  const PEN = { axis: G.unit3([0.05, 1, 0]), o: [64, -102], r: 4.6, mouth: 81.5, blade: 70, draw: 66 };
+  const PEN = { axis: G.unit3([0.05, 1, 0]), o: [64, -102], r: 4.6, mouth: 81.5, blade: 70, draw: 72 };
   function pen() {
     const { axis, r, mouth, blade } = PEN;
     const F = G.frameAlong([...PEN.o, r], axis);

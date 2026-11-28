@@ -1274,7 +1274,7 @@ return {
 };
 }),
 "ti84": (function (root, api) {
-const D = {"P":{"origin":[284.96011371313426,206.92957404764164],"scale":1.5577865381312377,"azimuth":75,"elevation":56},"H":14,"LCD":{"x":-30,"y":-80,"w":60,"d":45},"PAD":{"x":22.5,"y":-10.2,"r":10.6},"PEN":{"axis":[0.04993761694389223,0.9987523388778446,0],"o":[64,-102],"r":4.6,"mouth":81.5,"blade":70,"draw":66}};
+const D = {"P":{"origin":[284.96011371313426,206.92957404764164],"scale":1.5577865381312377,"azimuth":75,"elevation":56},"H":14,"LCD":{"x":-30,"y":-80,"w":60,"d":45},"PAD":{"x":22.5,"y":-10.2,"r":10.6},"PEN":{"axis":[0.04993761694389223,0.9987523388778446,0],"o":[64,-102],"r":4.6,"mouth":81.5,"blade":70,"draw":72}};
 const P = D.P, W = D.LCD.w, HT = D.LCD.d;
 const NS = "http://www.w3.org/2000/svg";
 const screen = root.querySelector('[data-part="screen"]');
@@ -2245,7 +2245,7 @@ function Anatomy(shell) {
 }
 
 function init() {
-  // Hidden on mobile (see anatomy.css); don't run the animation there.
+  // Hidden on mobile (see style.css); don't run the animation there.
   if (window.matchMedia && window.matchMedia("(max-width: 720px)").matches) return;
   Array.prototype.forEach.call(document.querySelectorAll("[data-anat]"), (shell) => Anatomy(shell));
 }

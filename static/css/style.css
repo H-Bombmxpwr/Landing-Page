@@ -2325,6 +2325,7 @@ html.lab-locked .container { z-index: 1001; }
 
 @media (max-width: 720px){
   .container { padding: 0 14px; }
+  .hero-visual:has(.anat) { display: none; } /* the anatomy figures don't fit phones */
   .stats-container { grid-template-columns: 1fr; }
   .stat-item { border-right: 0; border-bottom: 1px solid var(--border); }
   .stat-item:last-child { border-bottom: 0; }
