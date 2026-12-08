@@ -214,9 +214,59 @@ export function build() {
   const faders = CH_X.map((x, c) => `<g class="m m-panel" data-ctl="fader" data-id="${c}"><g data-fader="${c}" transform="">${faderCap(x, FADER.y1, false)}</g></g>`).join("");
   const xfader = `<g class="m m-panel" data-ctl="xf"><g data-part="xfader" transform="">${faderCap(0, XF.y, true)}</g></g>`;
 
+  // ---- labels ---------------------------------------------------------------------------
+  // The "labels" toggle in the control bar shows this layer: a tag on every part
+  // you can play with, saying what it does. Each tag is a dot on the part, a
+  // leader to a pill, and the pill, placed by hand in screen space (offsets
+  // from the part) so none of them cover the controls they name. Drawn last,
+  // above everything, and never catches the pointer.
+  function labels() {
+    const out = [];
+    const CW = 4.35, FS = 7.2; // mono glyph width at font-size FS (svg units)
+    const f = (v) => v.toFixed(1);
+    function pill(tx, ty, text, anchor, cls = "") {
+      const w = text.length * CW + 6, h = FS + 4;
+      const x0 = anchor === "middle" ? tx - w / 2 : anchor === "end" ? tx - w : tx;
+      const xt = anchor === "middle" ? tx : anchor === "end" ? tx - 3 : tx + 3;
+      return `<rect class="mx-lbl-bg${cls}" x="${f(x0)}" y="${f(ty - h / 2)}" width="${f(w)}" height="${f(h)}" rx="2"/><text class="mx-lbl${cls}" x="${f(xt)}" y="${f(ty + FS * 0.36)}" text-anchor="${anchor}">${text}</text>`;
+    }
+    // tag(part in plan, screen offset to the pill, text, anchor of the text)
+    function tag(p, [ox, oy], text, anchor = "middle", cls = "") {
+      const [ax, ay] = at(p);
+      out.push(`<path class="mx-lbl-lead" d="M${f(ax)} ${f(ay)}L${f(ax + ox)} ${f(ay + oy)}"/><circle class="mx-lbl-dot" cx="${f(ax)}" cy="${f(ay)}" r="1.4"/>`);
+      out.push(pill(ax + ox, ay + oy, text, anchor, cls));
+    }
+    // channel strips: the rows are the same on all four, so each row is named
+    // once, beside the first strip; the column heads say which deck each feeds
+    const KZ = TOP + 6;
+    [["GAIN", -84], ["HI EQ", -67], ["MID EQ", -50], ["LOW EQ", -33], ["FILTER", -13]].forEach(([t, y]) => tag([CH_X[0], y, KZ], [-12, 1], t, "end"));
+    tag([CH_X[0] - 1.4, (FADER.y0 + FADER.y1) / 2, TOP], [-14, 0], "VOLUME", "end");
+    tag([CH_X[1], -96, TOP], [3, -14], "DECK A", "middle", " mx-lbl-head");
+    tag([CH_X[2], -96, TOP], [3, -14], "DECK B", "middle", " mx-lbl-head");
+    tag([0, XF.y + 2, TOP], [0, 26], "CROSSFADER A ↔ B", "middle");
+    // the decks: A sits up and to the left, B down and to the right, so each
+    // deck's tags lean out toward its own corner of the case
+    DECK_X.forEach((dx, side) => {
+      const s = side ? -1 : 1, a = side === 0;
+      const jx = dx + JOG.dx[side];
+      if (a) tag([dx - 24, -84, KZ], [-14, -30], "MASTER");
+      tag([dx - 6 * s, -84, KZ], a ? [18, -27] : [30, -22], "ECHO TIME", a ? "middle" : "start");
+      tag([dx + 20 * s, -86, TOP + 4], a ? [40, -24] : [-8, -26], "ECHO ON", "middle");
+      tag([dx + PITCH.dx[side], (PITCH.y0 + PITCH.y1) / 2, TOP + 5], a ? [-20, -10] : [24, 6], "PITCH", a ? "end" : "start");
+      tag([dx - 24 * s, a ? 20 : 4, TOP + 2.6], a ? [-34, -4] : [36, 14], "HOT CUES", a ? "end" : "start");
+      tag([dx - 24 * s, 54, TOP + 2], a ? [-26, -12] : [32, 10], "CUE", a ? "end" : "start");
+      tag([dx - 9 * s, 54, TOP + 2], a ? [24, 70] : [52, 50], "PLAY", a ? "middle" : "start");
+      tag([dx - 16 * s, 87, KZ], a ? [-22, 38] : [-36, 44], "RANDOM SONG", "middle");
+      // the jog wheel's tag sits on its own centre cap
+      const [cx, cy] = at([jx, JOG.y, JZ]);
+      out.push(pill(cx, cy - 5, a ? "DECK A" : "DECK B", "middle", " mx-lbl-head"), pill(cx, cy + 7, "JOG · SCRATCH", "middle"));
+    });
+    return `<g class="mx-labels" aria-hidden="true">${out.join("")}</g>`;
+  }
+
   const svg = figure(
     "A four-channel DJ controller in the spirit of the Rane Four: four channel strips with gain, three-band EQ and filter knobs, line faders and LED meters, a crossfader, and a deck on either side with a jog wheel, pitch fader, eight hot-cue pads, play and cue buttons, an echo paddle and a browse encoder. It plays previews of two songs from the lyrics page and every control acts on the sound.",
-    [chassis(), leds.join(""), items.map((i) => i[1]).join(""), faders, xfader],
+    [chassis(), leds.join(""), items.map((i) => i[1]).join(""), faders, xfader, labels()],
   );
 
   const DATA = {
@@ -243,6 +293,9 @@ const pitchEls = [0, 1].map((d) => $('[data-pitch="' + d + '"]'));
 const playBtns = $$('[data-ctl="play"]'), cueBtns = $$('[data-ctl="cue"]'), echoEls = $$('[data-ctl="echo"]');
 const C = api.controls;
 const btnPlay = C && C.querySelector('[data-mx="play"]'), btnShuffle = C && C.querySelector('[data-mx="shuffle"]');
+const btnLabels = C && C.querySelector('[data-mx="labels"]');
+const qEl = C && C.querySelector('[data-mx="q"]'), listEl = C && C.querySelector('[data-mx="results"]');
+const creditEl = C && C.querySelector('[data-mx="credit"]');
 const nowEls = C ? [C.querySelector('[data-mx="a"]'), C.querySelector('[data-mx="b"]')] : [null, null];
 
 // ---- control state -----------------------------------------------------------
@@ -359,10 +412,22 @@ async function preview(s) {
   const ok = (x) => x.previewUrl && norm(x.artistName).includes(a);
   return j.results.find((x) => ok(x) && norm(x.trackName).startsWith(t)) || j.results.find((x) => ok(x) && norm(x.trackName).includes(t)) || null;
 }
+async function decode(url) {
+  const bytes = await (await fetch(url)).arrayBuffer();
+  return ctx.decodeAudioData(bytes);
+}
+// put a decoded preview on a deck; it keeps playing if it was (or if asked to)
+function mount(d, s, buf, autoplay) {
+  const wasPlaying = d.playing;
+  if (d.playing) play(d, false);
+  d.buf = buf; d.song = s; d.p0 = 0;
+  if ((wasPlaying || autoplay) && selected) play(d, true);
+}
+// the shuffle: a random song from the lyrics page
 async function load(d) {
   if (d.loading) return;
-  d.loading = true; showSongs(); say();
-  const wasPlaying = d.playing;
+  const ticket = (d.ticket = (d.ticket || 0) + 1);
+  d.loading = true; d.note = ""; showSongs(); say();
   try {
     ensureAudio();
     const list = await songs();
@@ -372,18 +437,48 @@ async function load(d) {
       if ((other && other.song === s.song) || (d.song && d.song.song === s.song)) continue;
       const hit = await preview(s).catch(() => null);
       if (!hit) continue;
-      const bytes = await (await fetch(hit.previewUrl)).arrayBuffer();
-      const buf = await ctx.decodeAudioData(bytes);
-      if (d.playing) play(d, false);
-      d.buf = buf; d.song = s; d.p0 = 0;
-      if (wasPlaying && selected) play(d, true);
+      const buf = await decode(hit.previewUrl);
+      if (ticket === d.ticket) mount(d, s, buf, false);
       break;
     }
   } catch (e) { console.warn("mixer: could not load a preview", e); }
+  if (ticket !== d.ticket) return; // a search pick took over this deck
   d.loading = false; showSongs(); say();
 }
+// a song the visitor picked from the search box
+async function loadPicked(d, s) {
+  if (!ensureAudio()) return;
+  started = true;
+  const ticket = (d.ticket = (d.ticket || 0) + 1); // a newer pick on this deck wins
+  d.loading = true; d.note = ""; showSongs(); say();
+  let buf = null;
+  try {
+    // iTunes previews always decode (open CORS); a Spotify result is matched to
+    // its iTunes preview, falling back to Spotify's own preview if it has one
+    let url = s.source === "itunes" ? s.preview : null;
+    if (!url) {
+      const hit = await preview({ song: s.song.split(" - ")[0], artist: s.artist.split(",")[0] }).catch(() => null);
+      url = hit ? hit.previewUrl : s.preview;
+    }
+    if (url) buf = await decode(url).catch(() => null);
+  } catch (e) { console.warn("mixer: could not load that song", e); }
+  if (ticket !== d.ticket) return;
+  d.loading = false;
+  if (buf) mount(d, s, buf, true);
+  else flash(d, "no preview for " + s.song);
+  showSongs(); say();
+}
+function flash(d, text) {
+  d.note = text;
+  clearTimeout(d.noteTimer);
+  d.noteTimer = setTimeout(() => { d.note = ""; showSongs(); }, 3500);
+}
 function showSongs() {
-  decks.forEach((d, i) => { if (nowEls[i]) nowEls[i].textContent = (i ? "B: " : "A: ") + (d.loading ? "loading…" : d.song ? d.song.song + " — " + d.song.artist : "empty"); });
+  decks.forEach((d, i) => {
+    if (!nowEls[i]) return;
+    nowEls[i].textContent = (i ? "B: " : "A: ") + (d.loading ? "loading…" : d.note ? d.note : d.song ? d.song.song + " — " + d.song.artist : "empty");
+    nowEls[i].title = d.song ? d.song.song + " — " + d.song.artist : "";
+  });
   if (btnPlay) btnPlay.textContent = decks.some((d) => d.playing) ? "❚❚ pause" : "▶ play";
 }
 async function startAll() {
@@ -394,6 +489,163 @@ async function startAll() {
   showSongs();
 }
 function pauseAll() { decks.forEach((d) => play(d, false)); showSongs(); }
+
+// ---- search: Spotify through the site when it has a key, else iTunes ----------
+const searchUrl = api.data.musicSearchUrl || "";
+let found = [], active = -1, searchSeq = 0, searchTimer = 0;
+async function searchItunes(q) {
+  const r = await fetch("https://itunes.apple.com/search?media=music&entity=song&limit=12&term=" + encodeURIComponent(q));
+  const j = await r.json();
+  return j.results.filter((x) => x.previewUrl).slice(0, 8).map((x) => ({
+    song: x.trackName, artist: x.artistName, album: x.collectionName || "", art: x.artworkUrl100 || x.artworkUrl60 || "", preview: x.previewUrl, source: "itunes",
+  }));
+}
+async function searchSongs(q) {
+  if (searchUrl) {
+    try {
+      const r = await fetch(searchUrl + "?q=" + encodeURIComponent(q));
+      if (r.ok) return (await r.json()).results.map((x) => Object.assign(x, { source: "spotify" }));
+    } catch (e) {}
+  }
+  return searchItunes(q);
+}
+// which deck a picked song goes to when no deck was named: the idle one if
+// one deck is playing, else the one the crossfader favours (so it is heard)
+function autoDeck() {
+  const p = decks.map((d) => d.playing);
+  if (p[0] !== p[1]) return p[0] ? decks[1] : decks[0];
+  if (p[0]) return xf < 0.5 ? decks[1] : decks[0];
+  return xf <= 0.5 ? decks[0] : decks[1];
+}
+function openList(on) {
+  if (!listEl) return;
+  listEl.hidden = !on;
+  qEl.setAttribute("aria-expanded", on ? "true" : "false");
+  if (!on) { active = -1; qEl.removeAttribute("aria-activedescendant"); }
+}
+function mark(i) {
+  const items = listEl.querySelectorAll("[role=option]");
+  active = items.length ? (i + items.length) % items.length : -1;
+  items.forEach((el, n) => el.setAttribute("aria-selected", n === active ? "true" : "false"));
+  if (active >= 0) { qEl.setAttribute("aria-activedescendant", items[active].id); items[active].scrollIntoView({ block: "nearest" }); }
+}
+function renderList(state) {
+  listEl.textContent = "";
+  const note = (text) => { const li = document.createElement("li"); li.className = "mx-r-note"; li.textContent = text; listEl.appendChild(li); };
+  if (state === "loading") note("searching…");
+  else if (state === "error") note("search failed, try again");
+  else if (!found.length) note("no songs with a preview found");
+  found.forEach((s, i) => {
+    const li = document.createElement("li");
+    li.id = "mx-opt-" + i; li.setAttribute("role", "option"); li.setAttribute("aria-selected", "false"); li.dataset.i = i;
+    const img = document.createElement("img");
+    img.alt = ""; img.loading = "lazy"; img.width = 30; img.height = 30;
+    if (s.art) img.src = s.art; else img.className = "mx-r-noart";
+    const txt = document.createElement("span"); txt.className = "mx-r-text";
+    const t = document.createElement("b"); t.textContent = s.song;
+    const a = document.createElement("span"); a.textContent = s.artist + (s.album ? " · " + s.album : "");
+    txt.append(t, a);
+    const to = document.createElement("span"); to.className = "mx-r-to";
+    ["A", "B"].forEach((name, n) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "lab-btn"; b.textContent = name; b.dataset.deck = n; b.tabIndex = -1;
+      b.title = "load onto deck " + name;
+      to.appendChild(b);
+    });
+    li.append(img, txt, to);
+    listEl.appendChild(li);
+  });
+  openList(true);
+}
+function pick(i, deck) {
+  const s = found[i];
+  if (!s) return;
+  openList(false);
+  qEl.blur();
+  api.poke();
+  loadPicked(deck == null ? autoDeck() : decks[deck], s);
+}
+async function runSearch() {
+  const q = qEl.value.trim();
+  const seq = ++searchSeq;
+  if (q.length < 2) { found = []; openList(false); return; }
+  renderList("loading");
+  try {
+    const res = await searchSongs(q);
+    if (seq !== searchSeq) return;
+    found = res; renderList(); mark(0);
+  } catch (e) {
+    if (seq !== searchSeq) return;
+    found = []; renderList("error");
+  }
+}
+if (qEl && listEl) {
+  if (creditEl) creditEl.textContent = searchUrl ? "search via Spotify · previews via Apple iTunes" : "previews via Apple iTunes";
+  qEl.addEventListener("input", () => { clearTimeout(searchTimer); searchTimer = setTimeout(runSearch, 280); api.poke(); });
+  qEl.addEventListener("focus", () => { if (found.length && qEl.value.trim().length >= 2) { renderList(); mark(0); } });
+  qEl.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); if (listEl.hidden && found.length) renderList(); mark(active + (e.key === "ArrowDown" ? 1 : -1)); }
+    else if (e.key === "Enter") { e.preventDefault(); if (!listEl.hidden && active >= 0) pick(active, null); else { clearTimeout(searchTimer); runSearch(); } }
+    else if (e.key === "Escape") { if (!listEl.hidden) { e.preventDefault(); openList(false); } else qEl.value = ""; }
+  });
+  // mousedown, not click, so picking happens before the input's blur closes the list
+  listEl.addEventListener("mousedown", (e) => {
+    const li = e.target.closest("[role=option]");
+    if (!li) return;
+    e.preventDefault();
+    const b = e.target.closest("[data-deck]");
+    pick(+li.dataset.i, b ? +b.dataset.deck : null);
+  });
+  listEl.addEventListener("mousemove", (e) => { const li = e.target.closest("[role=option]"); if (li && +li.dataset.i !== active) mark(+li.dataset.i); });
+  qEl.addEventListener("blur", () => setTimeout(() => openList(false), 120));
+}
+
+// ---- labels: a tag on every part you can play with ----------------------------
+const LABEL_KEY = "mixer-labels";
+function showLabels(on) {
+  root.toggleAttribute("data-labels", on);
+  if (btnLabels) { btnLabels.setAttribute("aria-pressed", on ? "true" : "false"); btnLabels.textContent = on ? "◉ labels" : "○ labels"; }
+  try { localStorage.setItem(LABEL_KEY, on ? "1" : "0"); } catch (e) {}
+}
+if (btnLabels) btnLabels.addEventListener("click", () => { api.poke(); showLabels(!root.hasAttribute("data-labels")); });
+try { if (localStorage.getItem(LABEL_KEY) === "1") showLabels(true); } catch (e) {}
+// and a hover tooltip on each one, saying what it does and how to work it
+const DECK_OF = { 1: "deck A", 2: "deck B" };
+function helpFor(kind, id) {
+  if (kind === "knob") {
+    const c = +id.slice(-1), part = id.replace(/[0-9]+$/, "");
+    const strip = DECK_OF[c] ? " (" + DECK_OF[c] + ")" : " (spare channel, no deck on it)";
+    const H = {
+      gain: "Gain: input level" + strip,
+      hi: "High EQ: turn left to cut the treble, right to boost" + strip,
+      mid: "Mid EQ: turn left to cut the mids, right to boost" + strip,
+      low: "Low EQ: turn left to kill the bass, right to boost" + strip,
+      flt: "Filter: left is low-pass, right is high-pass, centre is off" + strip,
+      master: "Master volume",
+      fx: "Echo time for deck " + (c ? "B" : "A") + "'s echo paddle",
+    };
+    return (H[part] || "Knob") + " · drag or scroll, double-click to reset";
+  }
+  const deck = " (deck " + (id === "1" ? "B" : "A") + ")";
+  return {
+    fader: "Channel volume" + (DECK_OF[+id] ? " (" + DECK_OF[+id] + ")" : " (spare channel)") + " · drag",
+    xf: "Crossfader: slide left for deck A, right for deck B",
+    pitch: "Pitch: speed the song up or down by up to 8%" + deck + " · double-click to zero",
+    jog: "Jog wheel" + deck + ": drag to scratch, scroll to nudge the tempo",
+    pad: "Hot cue" + deck + ": jump to that eighth of the song",
+    play: "Play / pause" + deck,
+    cue: "Cue" + deck + ": stop and go back to the start",
+    echo: "Echo on / off" + deck,
+    load: "Load a random song from my list" + deck,
+  }[kind] || "";
+}
+$$("[data-ctl]").forEach((el) => {
+  const text = helpFor(el.getAttribute("data-ctl"), el.getAttribute("data-id") || "");
+  if (!text || el.querySelector(":scope > title")) return;
+  const t = document.createElementNS("http://www.w3.org/2000/svg", "title");
+  t.textContent = text;
+  el.insertBefore(t, el.firstChild);
+});
 
 // ---- drawing -----------------------------------------------------------------
 const shown = { leds: [-1, -1, -1, -1] };
@@ -612,9 +864,22 @@ ${REAL} [data-fig="mixer"] .mx-cue>.iso-top,${REAL} [data-fig="mixer"] .mx-stem>
 ${REAL} [data-fig="mixer"] .mx-jogcap>.iso-top{fill:#16171a}
 ${REAL} [data-fig="mixer"] .mx-slot,${REAL} [data-fig="mixer"] .mx-meter{fill:#0b0b0c}
 ${REAL} [data-fig="mixer"] [data-ctl="play"][data-on] .iso-top{fill:#7dff8f}
+[data-fig="mixer"] .mx-labels{pointer-events:none;opacity:0;visibility:hidden;transition:opacity .2s,visibility 0s .2s}
+[data-fig="mixer"][data-labels] .mx-labels{opacity:1;visibility:visible;transition:opacity .2s}
+[data-fig="mixer"] .mx-lbl{fill:#eef3ec;font-family:var(--anatomy-mono);font-size:7.2px;letter-spacing:0}
+[data-fig="mixer"] .mx-lbl.mx-lbl-head{fill:var(--anatomy-lit);font-weight:600}
+[data-fig="mixer"] .mx-lbl-bg{fill:rgba(8,11,14,.9);stroke:color-mix(in srgb,var(--anatomy-lit) 55%,transparent);stroke-width:.6}
+[data-fig="mixer"] .mx-lbl-lead{fill:none;stroke:var(--anatomy-lit);stroke-width:.7;opacity:.85}
+[data-fig="mixer"] .mx-lbl-dot{fill:var(--anatomy-lit);stroke:#080b0e;stroke-width:.6}
 `;
 
-  const controls = `<button type="button" class="lab-btn" data-mx="play">▶ play</button><button type="button" class="lab-btn" data-mx="shuffle">⤮ shuffle songs</button><span class="anat-now" data-mx="a">A: empty</span><span class="anat-now" data-mx="b">B: empty</span><span class="anat-credit">previews via Apple iTunes</span>`;
+  const controls =
+    `<button type="button" class="lab-btn" data-mx="play">▶ play</button>` +
+    `<button type="button" class="lab-btn" data-mx="shuffle" title="Load two random songs from my lyrics page">⤮ shuffle my songs</button>` +
+    `<div class="mx-search"><input type="search" data-mx="q" placeholder="search any song…" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="mx-results" aria-label="Search for a song to load onto a deck">` +
+    `<ul class="mx-results" id="mx-results" role="listbox" data-mx="results" aria-label="Songs" hidden></ul></div>` +
+    `<button type="button" class="lab-btn" data-mx="labels" aria-pressed="false" title="Show what every control does">○ labels</button>` +
+    `<span class="anat-now" data-mx="a">A: empty</span><span class="anat-now" data-mx="b">B: empty</span><span class="anat-credit" data-mx="credit">previews via Apple iTunes</span>`;
 
   return {
     id: "mixer",

@@ -274,6 +274,7 @@ def inject_feature_flags():
         'visit_count': get_authoritative_visit_count(),
         'image_url': static_image_url,
         'terminal_projects': get_terminal_projects(),
+        'spotify_enabled': spotify_enabled(),
     }
 
 # Image extensions to look for
@@ -593,6 +594,76 @@ def random_lyric():
         return jsonify({"error": "No lyrics available"}), 500
     except Exception as e:
         return jsonify({"error": str(e)}), 500
+
+# ============================================
+# MUSIC SEARCH for the DJ mixer on the home page
+# With SPOTIFY_CLIENT_ID / SPOTIFY_CLIENT_SECRET set, searches go through
+# Spotify (client-credentials flow, no user login). Without them the browser
+# searches the iTunes Search API directly, the same place the 30-second
+# previews come from either way.
+# ============================================
+SPOTIFY_CLIENT_ID = os.getenv('SPOTIFY_CLIENT_ID', '')
+SPOTIFY_CLIENT_SECRET = os.getenv('SPOTIFY_CLIENT_SECRET', '')
+_spotify_token = {'value': '', 'expires': 0.0}
+_spotify_lock = threading.Lock()
+
+
+def spotify_enabled():
+    return bool(SPOTIFY_CLIENT_ID and SPOTIFY_CLIENT_SECRET)
+
+
+def _spotify_access_token():
+    import base64
+    import urllib.request
+    with _spotify_lock:
+        if _spotify_token['value'] and time.time() < _spotify_token['expires'] - 60:
+            return _spotify_token['value']
+        creds = base64.b64encode(f'{SPOTIFY_CLIENT_ID}:{SPOTIFY_CLIENT_SECRET}'.encode()).decode()
+        req = urllib.request.Request(
+            'https://accounts.spotify.com/api/token',
+            data=b'grant_type=client_credentials',
+            headers={'Authorization': f'Basic {creds}', 'Content-Type': 'application/x-www-form-urlencoded'},
+        )
+        with urllib.request.urlopen(req, timeout=6) as resp:
+            body = json.load(resp)
+        _spotify_token['value'] = body['access_token']
+        _spotify_token['expires'] = time.time() + int(body.get('expires_in', 3600))
+        return _spotify_token['value']
+
+
+@app.route('/api/music/search')
+def music_search():
+    """Track search for the mixer. 404 when Spotify isn't configured, so the
+    browser falls back to searching iTunes itself."""
+    from flask import request
+    import urllib.request
+    import urllib.error
+    if not spotify_enabled():
+        return jsonify({'error': 'spotify not configured'}), 404
+    q = (request.args.get('q') or '').strip()[:100]
+    if not q:
+        return jsonify({'source': 'spotify', 'results': []})
+    url = 'https://api.spotify.com/v1/search?' + urllib.parse.urlencode({'q': q, 'type': 'track', 'limit': 8})
+    try:
+        req = urllib.request.Request(url, headers={'Authorization': f'Bearer {_spotify_access_token()}'})
+        with urllib.request.urlopen(req, timeout=6) as resp:
+            items = json.load(resp).get('tracks', {}).get('items', [])
+    except (urllib.error.URLError, KeyError, ValueError, TimeoutError) as e:
+        if isinstance(e, urllib.error.HTTPError) and e.code == 401:
+            _spotify_token['value'] = ''
+        return jsonify({'error': 'spotify search failed'}), 502
+    results = []
+    for t in items:
+        images = (t.get('album') or {}).get('images') or []
+        results.append({
+            'song': t.get('name', ''),
+            'artist': ', '.join(a.get('name', '') for a in t.get('artists', [])[:2]),
+            'album': (t.get('album') or {}).get('name', ''),
+            'art': images[-1]['url'] if images else '',
+            'preview': t.get('preview_url') or '',
+        })
+    return jsonify({'source': 'spotify', 'results': results})
+
 
 @app.route('/api/visit', methods=['POST'])
 def record_visit():

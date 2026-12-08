@@ -6,7 +6,7 @@
    (wooden board, blue TI-84, coloured pads, an orange-switched front panel);
    "theme" draws them in the site's monochrome phosphor palette. #}
 {% set anatomy_palette = "real" %}
-<figure class="anat" data-palette="{{ anatomy_palette }}" data-anat data-lyrics-url="{{ url_for('static', filename='data/lyrics.json') }}">
+<figure class="anat" data-palette="{{ anatomy_palette }}" data-anat data-lyrics-url="{{ url_for('static', filename='data/lyrics.json') }}"{% if spotify_enabled %} data-music-search-url="{{ url_for('music_search') }}"{% endif %}>
     <figcaption class="portrait-bar">
         <span class="portrait-dots" aria-hidden="true">&#9679; &#9679; &#9679;</span>
         <span class="portrait-file" data-anat-file>chess/kings.anatomy</span>
