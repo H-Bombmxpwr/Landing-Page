@@ -859,6 +859,43 @@ input:focus, .select:focus, .num:focus{
 .anat-now { color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .anat-credit { margin-left: auto; color: var(--dim); font-size: 0.62rem; }
 
+/* real / theme palette switch under the tabs */
+.anat-palette{
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border-top: 1px solid var(--border);
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+}
+.anat-palette-label { color: var(--dim); cursor: pointer; user-select: none; transition: color 0.15s var(--ease); }
+.anat-palette-label:hover { color: var(--accent); }
+.anat[data-palette="real"]  .anat-palette-label[data-palette-side="real"],
+.anat[data-palette="theme"] .anat-palette-label[data-palette-side="theme"] { color: var(--accent-bright); }
+.anat-palette-switch{
+  position: relative;
+  width: 34px;
+  height: 16px;
+  padding: 0;
+  background: var(--surface-3);
+  border: 1px solid var(--border-strong);
+  cursor: pointer;
+}
+.anat-palette-switch:hover { border-color: var(--accent); }
+.anat-palette-switch:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
+.anat-palette-knob{
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 10px;
+  background: var(--accent);
+  transition: transform 0.18s var(--ease);
+}
+.anat-palette-switch[aria-checked="true"] .anat-palette-knob { transform: translateX(16px); }
+
 /* the mixer's song search: an input whose results open upward, over the
    drawing (the hero clips anything that hangs below the card) */
 .mx-search { position: relative; flex: 1 1 12em; min-width: 10em; max-width: 20em; }

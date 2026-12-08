@@ -2,9 +2,10 @@
    The drawings are generated into partials/anatomy_figs.html by
    scripts/anatomy/build.mjs; static/js/anatomy.js runs whichever is on show.
 
-   Colour toggle: "real" draws every machine in the colours of the real thing
+   Colour palette: "real" draws every machine in the colours of the real thing
    (wooden board, blue TI-84, coloured pads, an orange-switched front panel);
-   "theme" draws them in the site's monochrome phosphor palette. #}
+   "theme" draws them in the site's monochrome phosphor palette. This sets the
+   starting palette; the switch under the tabs flips data-palette live. #}
 {% set anatomy_palette = "real" %}
 <figure class="anat" data-palette="{{ anatomy_palette }}" data-anat data-lyrics-url="{{ url_for('static', filename='data/lyrics.json') }}"{% if spotify_enabled %} data-music-search-url="{{ url_for('music_search') }}"{% endif %}>
     <figcaption class="portrait-bar">
@@ -32,4 +33,30 @@
         <button type="button" class="portrait-tab" role="tab" data-anat-tab="3" aria-selected="false">lc-3</button>
         <span class="portrait-progress" data-anat-progress aria-hidden="true"></span>
     </div>
+
+    <div class="anat-palette">
+        <span class="anat-palette-label" data-palette-side="real">real</span>
+        <button type="button" class="anat-palette-switch" role="switch" data-anat-palette
+                aria-checked="{{ 'true' if anatomy_palette == 'theme' else 'false' }}"
+                aria-label="Use the site's theme colours instead of real colours">
+            <span class="anat-palette-knob" aria-hidden="true"></span>
+        </button>
+        <span class="anat-palette-label" data-palette-side="theme">theme</span>
+    </div>
+    <script>
+    (function () {
+        var fig = document.currentScript.closest("[data-anat]");
+        var sw = fig.querySelector("[data-anat-palette]");
+        function set(p) {
+            fig.setAttribute("data-palette", p);
+            sw.setAttribute("aria-checked", p === "theme" ? "true" : "false");
+        }
+        sw.addEventListener("click", function () {
+            set(fig.getAttribute("data-palette") === "theme" ? "real" : "theme");
+        });
+        fig.querySelectorAll("[data-palette-side]").forEach(function (el) {
+            el.addEventListener("click", function () { set(el.getAttribute("data-palette-side")); });
+        });
+    })();
+    </script>
 </figure>
