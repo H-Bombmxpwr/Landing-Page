@@ -118,7 +118,7 @@
       canvas = document.createElement('canvas');
       canvas.setAttribute('aria-hidden', 'true');
       canvas.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;' +
-        'pointer-events:none;z-index:9999;';
+        'pointer-events:none;z-index:9999;image-rendering:pixelated;';
       document.body.appendChild(canvas);
       ctx = canvas.getContext('2d');
       resize();
@@ -129,65 +129,87 @@
       canvas.width = window.innerWidth * dpr;
       canvas.height = window.innerHeight * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.imageSmoothingEnabled = false;
     }
     function themeColors() {
       var cs = getComputedStyle(document.documentElement);
       var a = cs.getPropertyValue('--accent').trim() || '#9eff8a';
       var b = cs.getPropertyValue('--accent-bright').trim() || a;
-      return [a, a, b, '#ffffff'];
+      var d = cs.getPropertyValue('--accent-dim').trim() || a;
+      // Palette steps as a spark ages, 8-bit color-cycle style.
+      return ['#ffffff', b, a, a, d];
     }
+
+    var PX = 4;          // chunky pixel size
+    var STEP_MS = 50;    // low "frame rate" for stepped, retro motion
+    var last = 0;
+
+    function snap(v) { return Math.round(v / PX) * PX; }
 
     function burst(x, y, delay) {
       var colors = themeColors();
-      var n = reduce ? 24 : 70;
-      var speedMax = reduce ? 3 : 7;
-      for (var i = 0; i < n; i++) {
-        var ang = (Math.PI * 2 * i) / n + Math.random() * 0.25;
-        var sp = speedMax * (0.35 + Math.random() * 0.65);
-        particles.push({
-          x: x, y: y, px: x, py: y,
-          vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp,
-          life: 0, max: 55 + Math.random() * 35, wait: delay || 0,
-          size: 1.5 + Math.random() * 1.8,
-          color: colors[(Math.random() * colors.length) | 0]
-        });
-      }
+      // Rings of evenly spaced sparks, like a sprite-based firework.
+      var rings = reduce ? [10] : [16, 10];
+      rings.forEach(function (n, ri) {
+        var speed = (reduce ? 5 : 11) * (ri === 0 ? 1 : 0.55);
+        var offset = ri * Math.PI / n;
+        for (var i = 0; i < n; i++) {
+          var ang = offset + (Math.PI * 2 * i) / n;
+          particles.push({
+            x: x, y: y, trail: [],
+            vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed,
+            life: 0, max: 14 + ((Math.random() * 5) | 0), wait: delay || 0,
+            big: ri === 0, colors: colors
+          });
+        }
+      });
     }
 
-    function tick() {
-      ctx.clearRect(0, 0, canvas.width / dpr, canvas.height / dpr);
-      ctx.globalCompositeOperation = 'lighter';
+    function step() {
       var alive = [];
       for (var i = 0; i < particles.length; i++) {
         var p = particles[i];
         if (p.wait > 0) { p.wait--; alive.push(p); continue; }
-        p.px = p.x; p.py = p.y;
-        p.vx *= 0.965; p.vy = p.vy * 0.965 + 0.06;
+        p.trail.unshift([p.x, p.y]);
+        if (p.trail.length > 3) p.trail.pop();
+        p.vx *= 0.82; p.vy = p.vy * 0.82 + 0.9;
         p.x += p.vx; p.y += p.vy;
         p.life++;
-        var t = 1 - p.life / p.max;
-        if (t <= 0) continue;
-        ctx.globalAlpha = t;
-        ctx.strokeStyle = p.color;
-        ctx.lineWidth = p.size;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(p.px, p.py);
-        ctx.lineTo(p.x, p.y);
-        ctx.stroke();
-        if (Math.random() < 0.15) {
-          ctx.fillStyle = p.color;
-          ctx.fillRect(p.x - 0.5, p.y - 0.5, 1, 1);
-        }
-        alive.push(p);
+        if (p.life < p.max) alive.push(p);
       }
-      ctx.globalAlpha = 1;
-      ctx.globalCompositeOperation = 'source-over';
       particles = alive;
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width / dpr, canvas.height / dpr);
+      for (var i = 0; i < particles.length; i++) {
+        var p = particles[i];
+        if (p.wait > 0) continue;
+        var age = p.life / p.max;
+        // Blink out near the end.
+        if (age > 0.7 && (p.life & 1)) continue;
+        var ci = Math.min(p.colors.length - 1, (age * p.colors.length) | 0);
+        var size = p.big && age < 0.5 ? PX * 2 : PX;
+        ctx.fillStyle = p.colors[ci];
+        ctx.fillRect(snap(p.x) - size / 2, snap(p.y) - size / 2, size, size);
+        // Stepped trail of single pixels in darker palette colors.
+        for (var t = 0; t < p.trail.length; t++) {
+          ctx.fillStyle = p.colors[Math.min(p.colors.length - 1, ci + t + 1)];
+          ctx.fillRect(snap(p.trail[t][0]) - PX / 2, snap(p.trail[t][1]) - PX / 2, PX, PX);
+        }
+      }
+    }
+
+    function tick(now) {
+      if (!last || now - last >= STEP_MS) {
+        last = now;
+        step();
+        draw();
+      }
       if (particles.length) {
         raf = requestAnimationFrame(tick);
       } else {
-        raf = 0;
+        raf = 0; last = 0;
         ctx.clearRect(0, 0, canvas.width / dpr, canvas.height / dpr);
       }
     }
@@ -199,7 +221,7 @@
         for (var k = 0; k < 3; k++) {
           var a = Math.random() * Math.PI * 2;
           var r = 60 + Math.random() * 90;
-          burst(x + Math.cos(a) * r, y + Math.sin(a) * r * 0.7, 8 + k * 9);
+          burst(x + Math.cos(a) * r, y + Math.sin(a) * r * 0.7, 3 + k * 3);
         }
       }
       if (!raf) raf = requestAnimationFrame(tick);
