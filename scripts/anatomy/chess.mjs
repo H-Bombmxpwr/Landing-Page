@@ -312,6 +312,6 @@ ${REAL} [data-fig="chess"] .ch-face{fill:#f4efe3}
     svg,
     css,
     live,
-    controls: `<button type="button" class="lab-btn" data-ch="new">new game</button><select data-ch="side" aria-label="Your side"><option value="w">play white</option><option value="b">play black</option></select><select data-ch="level" aria-label="Opponent strength"><option value="1">easy</option><option value="2" selected>medium</option><option value="3">hard</option></select><select data-ch="time" aria-label="Time control"><option value="60">1+0</option><option value="180">3+0</option><option value="300" selected>5+0</option><option value="600">10+0</option></select><button type="button" class="lab-btn" data-ch="resign">resign</button><button type="button" class="lab-btn" data-sound>♪ sound on</button>`,
+    controls: `<button type="button" class="lab-btn" data-ch="new">new game</button><button type="button" class="lab-btn" data-ch="resign">resign</button><button type="button" class="lab-btn" data-sound>♪ sound on</button><select data-ch="side" aria-label="Your side"><option value="w">play white</option><option value="b">play black</option></select><select data-ch="level" aria-label="Opponent strength"><option value="1">easy</option><option value="2" selected>medium</option><option value="3">hard</option></select><select data-ch="time" aria-label="Time control"><option value="60">1+0</option><option value="180">3+0</option><option value="300" selected>5+0</option><option value="600">10+0</option></select>`,
   };
 }

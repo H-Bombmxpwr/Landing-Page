@@ -48,7 +48,11 @@
             </div>
         </div>
     </div>
+    <a href="#home-more" class="scroll-hint" aria-label="Scroll to more content">
+        <span>more below</span> <i class="fas fa-chevron-down"></i>
+    </a>
 </section>
+<div id="home-more"></div>
 
 {% if stats %}
 <section class="quick-stats animate-on-scroll">
@@ -140,4 +144,14 @@
 
 {% block scripts %}
 <script src="{{ url_for('static', filename='js/anatomy.js') }}"></script>
+<script>
+/* Fade the "more below" hint once the visitor has started scrolling. */
+(function(){
+    var hint = document.querySelector('.scroll-hint');
+    if (!hint) return;
+    function check(){ hint.classList.toggle('is-hidden', window.scrollY > 60); }
+    window.addEventListener('scroll', check, { passive: true });
+    check();
+})();
+</script>
 {% endblock %}

@@ -280,6 +280,6 @@ ${REAL} [data-fig="lc3"] [data-part="cells"]{stroke:#b49c55}
     svg,
     css,
     live,
-    controls: `<button type="button" class="lab-btn" data-lc="run" aria-pressed="true">run</button><button type="button" class="lab-btn" data-lc="step">step</button><button type="button" class="lab-btn" data-lc="reset">reset</button><select data-lc="prog" aria-label="Program">${PROGRAMS.map((p, i) => `<option value="${i}">${p.name}</option>`).join("")}</select><button type="button" class="lab-btn" data-sound>♪ sound on</button><label>speed <input type="range" data-lc="speed" min="0" max="1" step="0.01" value="0.45" aria-label="Clock speed"></label>`,
+    controls: `<button type="button" class="lab-btn" data-lc="run" aria-pressed="true">run</button><button type="button" class="lab-btn" data-lc="step">step</button><button type="button" class="lab-btn" data-lc="reset">reset</button><button type="button" class="lab-btn" data-sound>♪ sound on</button><select data-lc="prog" aria-label="Program">${PROGRAMS.map((p, i) => `<option value="${i}">${p.name}</option>`).join("")}</select><label>speed <input type="range" data-lc="speed" min="0" max="1" step="0.01" value="0.45" aria-label="Clock speed"></label>`,
   };
 }

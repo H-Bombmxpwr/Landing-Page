@@ -607,6 +607,29 @@ input:focus, .select:focus, .num:focus{
 }
 
 .hero-visual { position: relative; }
+
+/* subtle "there's more below" cue under the hero */
+.scroll-hint{
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 14px auto 0;
+  width: max-content;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  color: var(--muted);
+  text-decoration: none;
+  opacity: 0.7;
+  transition: opacity 0.4s var(--ease), color 0.18s var(--ease);
+}
+.scroll-hint:hover { color: var(--accent); opacity: 1; text-decoration: none; }
+.scroll-hint i { color: var(--accent); animation: hintBob 2.2s ease-in-out infinite; }
+.scroll-hint.is-hidden { opacity: 0; pointer-events: none; }
+@keyframes hintBob {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(4px); }
+}
 .hero-visual .portrait { max-width: 420px; margin: 0 auto; }
 
 /* ---------- 9b. interactive portrait -------------------------------------- */
@@ -990,8 +1013,7 @@ input:focus, .select:focus, .num:focus{
 .quick-links-grid{
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 0;
-  border: 1px solid var(--border);
+  gap: 14px;
 }
 .quick-link-card{
   display: block;
@@ -999,12 +1021,11 @@ input:focus, .select:focus, .num:focus{
   color: var(--text);
   text-decoration: none;
   background: var(--surface);
-  border-right: 1px solid var(--border);
+  border: 1px solid var(--border);
   position: relative;
-  transition: background 0.18s var(--ease), color 0.18s var(--ease);
+  transition: border-color 0.18s var(--ease);
   overflow: hidden;
 }
-.quick-link-card:last-child { border-right: 0; }
 .quick-link-card::before{
   content: ">";
   color: var(--accent);
@@ -1012,7 +1033,7 @@ input:focus, .select:focus, .num:focus{
   margin-right: 0.4rem;
 }
 .quick-link-card:hover{
-  background: var(--surface-2);
+  border-color: var(--accent);
   text-decoration: none;
 }
 .quick-link-icon{
@@ -2330,8 +2351,6 @@ html.lab-locked .container { z-index: 1001; }
   .stat-item { border-right: 0; border-bottom: 1px solid var(--border); }
   .stat-item:last-child { border-bottom: 0; }
   .quick-links-grid { grid-template-columns: 1fr; }
-  .quick-link-card { border-right: 0; border-bottom: 1px solid var(--border); }
-  .quick-link-card:last-child { border-bottom: 0; }
   .bits { grid-template-columns: repeat(5, 30px); gap: 6px; }
   .bit { width: 30px; height: 30px; }
   .led { width: 26px; height: 26px; }

@@ -297,6 +297,6 @@ ${REAL} [data-fig="ti84"] .ti-key:hover .iso-edge,${REAL} [data-fig="ti84"] .ti-
     svg,
     css,
     live,
-    controls: `<label>Y1= <input type="text" data-ti="fn" value="sin(X)" spellcheck="false" autocomplete="off" aria-label="Function to graph"></label><button type="button" class="lab-btn" data-ti="graph">graph</button><button type="button" class="lab-btn" data-ti="trace">trace</button><select data-ti="zoom" aria-label="Zoom"><option>ZTrig</option><option>ZStandard</option><option>ZDecimal</option></select>`,
+    controls: `<label>Y1= <input type="text" data-ti="fn" value="sin(X)" spellcheck="false" autocomplete="off" aria-label="Function to graph"></label><select data-ti="zoom" aria-label="Zoom"><option>ZTrig</option><option>ZStandard</option><option>ZDecimal</option></select><button type="button" class="lab-btn" data-ti="graph">graph</button><button type="button" class="lab-btn" data-ti="trace">trace</button>`,
   };
 }
