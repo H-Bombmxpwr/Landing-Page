@@ -103,12 +103,133 @@
     el.setAttribute('href', target);
   }
 
+  /* Click the Washington, D.C. location line -> burst of fireworks in the
+   * current theme accent, flying out in all directions from the click point. */
+  function dcFireworks() {
+    var targets = document.querySelectorAll('.dc-fireworks');
+    if (!targets.length) return;
+    var reduce = window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    var canvas = null, ctx = null, particles = [], raf = 0, dpr = 1;
+
+    function ensureCanvas() {
+      if (canvas) return;
+      canvas = document.createElement('canvas');
+      canvas.setAttribute('aria-hidden', 'true');
+      canvas.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;' +
+        'pointer-events:none;z-index:9999;';
+      document.body.appendChild(canvas);
+      ctx = canvas.getContext('2d');
+      resize();
+      window.addEventListener('resize', resize);
+    }
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = window.innerWidth * dpr;
+      canvas.height = window.innerHeight * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    function themeColors() {
+      var cs = getComputedStyle(document.documentElement);
+      var a = cs.getPropertyValue('--accent').trim() || '#9eff8a';
+      var b = cs.getPropertyValue('--accent-bright').trim() || a;
+      return [a, a, b, '#ffffff'];
+    }
+
+    function burst(x, y, delay) {
+      var colors = themeColors();
+      var n = reduce ? 24 : 70;
+      var speedMax = reduce ? 3 : 7;
+      for (var i = 0; i < n; i++) {
+        var ang = (Math.PI * 2 * i) / n + Math.random() * 0.25;
+        var sp = speedMax * (0.35 + Math.random() * 0.65);
+        particles.push({
+          x: x, y: y, px: x, py: y,
+          vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp,
+          life: 0, max: 55 + Math.random() * 35, wait: delay || 0,
+          size: 1.5 + Math.random() * 1.8,
+          color: colors[(Math.random() * colors.length) | 0]
+        });
+      }
+    }
+
+    function tick() {
+      ctx.clearRect(0, 0, canvas.width / dpr, canvas.height / dpr);
+      ctx.globalCompositeOperation = 'lighter';
+      var alive = [];
+      for (var i = 0; i < particles.length; i++) {
+        var p = particles[i];
+        if (p.wait > 0) { p.wait--; alive.push(p); continue; }
+        p.px = p.x; p.py = p.y;
+        p.vx *= 0.965; p.vy = p.vy * 0.965 + 0.06;
+        p.x += p.vx; p.y += p.vy;
+        p.life++;
+        var t = 1 - p.life / p.max;
+        if (t <= 0) continue;
+        ctx.globalAlpha = t;
+        ctx.strokeStyle = p.color;
+        ctx.lineWidth = p.size;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(p.px, p.py);
+        ctx.lineTo(p.x, p.y);
+        ctx.stroke();
+        if (Math.random() < 0.15) {
+          ctx.fillStyle = p.color;
+          ctx.fillRect(p.x - 0.5, p.y - 0.5, 1, 1);
+        }
+        alive.push(p);
+      }
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = 'source-over';
+      particles = alive;
+      if (particles.length) {
+        raf = requestAnimationFrame(tick);
+      } else {
+        raf = 0;
+        ctx.clearRect(0, 0, canvas.width / dpr, canvas.height / dpr);
+      }
+    }
+
+    function fire(x, y) {
+      ensureCanvas();
+      burst(x, y, 0);
+      if (!reduce) {
+        for (var k = 0; k < 3; k++) {
+          var a = Math.random() * Math.PI * 2;
+          var r = 60 + Math.random() * 90;
+          burst(x + Math.cos(a) * r, y + Math.sin(a) * r * 0.7, 8 + k * 9);
+        }
+      }
+      if (!raf) raf = requestAnimationFrame(tick);
+    }
+
+    targets.forEach(function (el) {
+      el.addEventListener('click', function (e) {
+        var x = e.clientX, y = e.clientY;
+        if (!x && !y) {
+          var r = el.getBoundingClientRect();
+          x = r.left + r.width / 2; y = r.top + r.height / 2;
+        }
+        fire(x, y);
+      });
+      el.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault();
+        var r = el.getBoundingClientRect();
+        fire(r.left + r.width / 2, r.top + r.height / 2);
+      });
+    });
+  }
+
   function init() {
     statCounter();
     slideInLeftStagger();
     projectCardStagger();
     lyricCardWave();
     lyricsBackLink();
+    dcFireworks();
   }
 
   if (document.readyState === 'loading') {
