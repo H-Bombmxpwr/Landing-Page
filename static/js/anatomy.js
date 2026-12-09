@@ -1028,6 +1028,7 @@ function newGame(as) {
   sel = -1; lowWarned = false; endWait = 0;
   newMen();
   schedule();
+  api.hold(mode === "play");
   api.poke();
 }
 const human = (c) => mode === "play" && c === you;
@@ -1084,7 +1085,7 @@ function finishMove() {
   if (!legal(game.pos).length) game.over = inCheck(game.pos) ? (side === "w" ? "white" : "black") + " wins by checkmate" : "stalemate · draw";
   else if (insufficient(game.pos.b)) game.over = "insufficient material · draw";
   else if (game.pos.half >= 100) game.over = "fifty-move rule · draw";
-  if (game.over) endWait = 5;
+  if (game.over) { endWait = 5; api.hold(false); }
   schedule();
 }
 
@@ -1175,7 +1176,7 @@ function tick(now) {
     const side = game.pos.turn;
     game.time[side] = Math.max(0, game.time[side] - dt);
     if (human(side) && !lowWarned && game.time[side] <= lowLine()) { lowWarned = true; snd.low(); }
-    if (game.time[side] <= 0) { game.over = (side === "w" ? "white" : "black") + " lost on time"; endWait = 5; clearTimeout(aiTimer); snd.notify(); }
+    if (game.time[side] <= 0) { game.over = (side === "w" ? "white" : "black") + " lost on time"; endWait = 5; clearTimeout(aiTimer); snd.notify(); api.hold(false); }
   }
   if (game.over && endWait > 0) { endWait -= dt; if (endWait <= 0 && mode === "demo") newGame(); }
   draw(dt);
@@ -1257,7 +1258,7 @@ if (C) {
   ctl("side").addEventListener("change", () => newGame(ctl("side").value));
   ctl("level").addEventListener("change", () => { level = Number(ctl("level").value); api.poke(); });
   ctl("time").addEventListener("change", () => { limit = Number(ctl("time").value); newGame(mode === "play" ? you : null); });
-  ctl("resign").addEventListener("click", () => { if (mode === "play" && !game.over) { game.over = "you resigned · " + (you === "w" ? "black" : "white") + " wins"; clearTimeout(aiTimer); snd.notify(); api.poke(); } });
+  ctl("resign").addEventListener("click", () => { if (mode === "play" && !game.over) { game.over = "you resigned · " + (you === "w" ? "black" : "white") + " wins"; clearTimeout(aiTimer); snd.notify(); api.hold(false); api.poke(); } });
 }
 soundButton(C);
 newGame();
@@ -1270,7 +1271,7 @@ draw(0);
 return {
   start() { if (running) return; running = true; prev = 0; frame = requestAnimationFrame(tick); },
   stop() { running = false; if (frame) cancelAnimationFrame(frame); frame = 0; },
-  select(on, fromClick) { selected = on; if (on && fromClick) SFX.arm(); },
+  select(on, fromClick) { selected = on; if (!on) api.hold(false); if (on && fromClick) SFX.arm(); },
 };
 }),
 "ti84": (function (root, api) {
