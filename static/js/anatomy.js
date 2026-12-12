@@ -1026,9 +1026,11 @@ function newGame(as) {
   if (as) you = as;
   game = { pos: startPos(), time: { w: limit, b: limit }, over: null, last: null, moves: [], press: [0, 1] };
   sel = -1; lowWarned = false; endWait = 0;
+  if (drag) { drag = null; root.removeAttribute("data-dragging"); }
   newMen();
   schedule();
   api.hold(mode === "play");
+  root.style.touchAction = mode === "play" ? "none" : "";
   api.poke();
 }
 const human = (c) => mode === "play" && c === you;
@@ -1139,9 +1141,9 @@ function draw(dt) {
     const tr = translateAlong(P, [m.x, m.y, m.z]);
     if (m.tr !== tr) { m.el.setAttribute("transform", tr); m.tr = tr; m.el.setAttribute("data-sq", m.sq); }
   }
-  if (moved || sortedN !== men.length) {
+  if (moved || drag || sortedN !== men.length) {
     // paint far to near; a man in the air is drawn over the rest
-    const key = (m) => depthOfXY(m.x, m.y) + (m.t < 1 ? 1000 : 0);
+    const key = (m) => depthOfXY(m.x, m.y) + (m.t < 1 || m.drag ? 1000 : 0);
     men.slice().sort((a, b) => key(a) - key(b)).forEach((m, i) => { if (layer.children[i] !== m.el) layer.insertBefore(m.el, layer.children[i] || null); });
     sortedN = men.length;
   }
@@ -1225,15 +1227,80 @@ const snd = {
 
 // ---- input ---------------------------------------------------------------------
 function squareAt(event) {
-  const use = event.target.closest && event.target.closest("use[data-sq]");
+  const use = !drag && event.target.closest && event.target.closest("use[data-sq]");
   if (use && Number(use.getAttribute("data-sq")) >= 0) return Number(use.getAttribute("data-sq"));
   const [x, y] = floorAt(P, svgPointOf(root, event), D.BT);
   const f = Math.floor((x + D.HALF) / D.SQ), r = Math.floor((D.HALF - y) / D.SQ);
   return f >= 0 && f < 8 && r >= 0 && r < 8 ? r * 8 + f : -1;
 }
-root.addEventListener("pointerdown", () => { if (selected) SFX.arm(); });
-root.addEventListener("pointermove", (e) => { hover = squareAt(e); });
-root.addEventListener("pointerleave", () => { hover = -1; });
+// Moving works both ways lichess allows: click a man then click a square, or
+// press on a man and drag it there. A press that doesn't travel is a click.
+let drag = null;
+const DRAG_PX = 4;
+const yourTurn = () => mode === "play" && !game.over && !game.pending && game.pos.turn === you;
+function tryMove(from, to) {
+  const mv = legal(game.pos).find((m) => m.from === from && m.to === to);
+  if (mv) play(mv);
+  return mv;
+}
+function endDrag(e, drop) {
+  const d = drag;
+  drag = null;
+  root.removeAttribute("data-dragging");
+  if (!d || !men.includes(d.man)) return;
+  d.man.drag = false;
+  sortedN = -1;
+  if (!d.moved) {
+    // a plain click on the man that was already picked up puts it down again
+    if (d.wasSel) sel = -1;
+    return;
+  }
+  const to = drop && yourTurn() ? squareAt(e) : -1;
+  const mv = to >= 0 && to !== d.from ? tryMove(d.from, to) : null;
+  if (mv) {
+    // it was carried there by hand: land it where it is, no slide
+    d.man.from = null; d.man.t = 1;
+    [d.man.x, d.man.y] = sqXY(mv.to); d.man.z = 0;
+    if (d.man.promo) { d.man.el.setAttribute("href", "#anat-ch-" + (isW(d.man.promo) ? "w" : "b") + "q"); d.man.promo = null; }
+  } else {
+    [d.man.x, d.man.y] = sqXY(d.from); d.man.z = 0;
+    sel = d.from;
+  }
+}
+root.addEventListener("pointerdown", (e) => {
+  if (selected) SFX.arm();
+  if (e.button !== 0 || !yourTurn() || e.target.closest('[data-ctl="plunger"]')) return;
+  const s = squareAt(e);
+  if (s < 0) return;
+  const p = game.pos.b[s];
+  if (p && colorOf(p) === you) {
+    const man = men.find((m) => !m.out && m.sq === s);
+    if (!man) return;
+    drag = { man, from: s, wasSel: sel === s, moved: false, cx: e.clientX, cy: e.clientY };
+    sel = s;
+    try { root.setPointerCapture(e.pointerId); } catch (_) {}
+    e.preventDefault();
+    api.poke();
+  } else if (sel >= 0) {
+    if (!tryMove(sel, s)) sel = -1;
+    api.poke();
+  }
+});
+root.addEventListener("pointermove", (e) => {
+  if (!drag) { hover = squareAt(e); return; }
+  if (!drag.moved && Math.hypot(e.clientX - drag.cx, e.clientY - drag.cy) < DRAG_PX) return;
+  if (!yourTurn() || !men.includes(drag.man)) { endDrag(e, false); return; }
+  if (!drag.moved) { drag.moved = true; drag.man.drag = true; root.setAttribute("data-dragging", ""); }
+  // the man rides under the pointer, lifted a little off the board
+  const [x, y] = floorAt(P, svgPointOf(root, e), D.BT);
+  const m = drag.man, lim = D.HALF + D.SQ;
+  m.x = Math.max(-lim, Math.min(lim, x)); m.y = Math.max(-lim, Math.min(lim, y)); m.z = 3;
+  hover = squareAt(e);
+  api.poke();
+});
+root.addEventListener("pointerup", (e) => endDrag(e, true));
+root.addEventListener("pointercancel", (e) => endDrag(e, false));
+root.addEventListener("pointerleave", () => { if (!drag) hover = -1; });
 root.addEventListener("click", (e) => {
   api.poke();
   if (e.target.closest('[data-ctl="plunger"]')) { snd.clack(); return; }
@@ -1243,15 +1310,8 @@ root.addEventListener("click", (e) => {
     // a click on the board starts a game against the computer
     newGame(ctl("side") ? ctl("side").value : you);
     if (game.pos.b[s] && colorOf(game.pos.b[s]) === you && game.pos.turn === you) sel = s;
-    return;
   }
-  if (game.pos.turn !== you || game.pending) return;
-  const p = game.pos.b[s];
-  if (p && colorOf(p) === you) { sel = sel === s ? -1 : s; return; }
-  if (sel >= 0) {
-    const mv = legal(game.pos).find((m) => m.from === sel && m.to === s);
-    if (mv) play(mv); else sel = -1;
-  }
+  // during a game, moves are handled on press and release above
 });
 if (C) {
   ctl("new").addEventListener("click", () => newGame(ctl("side").value));

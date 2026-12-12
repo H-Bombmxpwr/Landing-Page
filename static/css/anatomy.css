@@ -161,6 +161,7 @@
 [data-fig="chess"] [data-low] .iso-top{fill:color-mix(in srgb,var(--anatomy-red) 25%,var(--anatomy-top))}
 [data-fig="chess"] use{cursor:pointer}
 [data-fig="chess"] svg{cursor:pointer}
+[data-fig="chess"][data-dragging] svg,[data-fig="chess"][data-dragging] use{cursor:grabbing}
 [data-fig="chess"] [data-ctl="plunger"]:hover .iso-edge{stroke:var(--anatomy-lit)}
 [data-fig="ti84"] .ti-bore{fill:#030405;stroke:none}
 [data-fig="ti84"] .ti-bezel{fill:var(--anatomy-shade-0);stroke:none}

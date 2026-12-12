@@ -299,6 +299,7 @@ ${REAL} [data-fig="chess"] .ch-face{fill:#f4efe3}
 [data-fig="chess"] [data-low] .iso-top{fill:color-mix(in srgb,var(--anatomy-red) 25%,var(--anatomy-top))}
 [data-fig="chess"] use{cursor:pointer}
 [data-fig="chess"] svg{cursor:pointer}
+[data-fig="chess"][data-dragging] svg,[data-fig="chess"][data-dragging] use{cursor:grabbing}
 [data-fig="chess"] [data-ctl="plunger"]:hover .iso-edge{stroke:var(--anatomy-lit)}
 `;
 
@@ -307,7 +308,7 @@ ${REAL} [data-fig="chess"] .ch-face{fill:#f4efe3}
     tab: "chess",
     file: "chess/staunton.anatomy",
     title: "Staunton set",
-    hint: "Click a piece, then a square · you play white",
+    hint: "Drag a piece, or click it then a square · you play white",
     readout: "Rotlewi–Rubinstein, Łódź 1907",
     svg,
     css,
