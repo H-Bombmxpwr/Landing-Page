@@ -4,9 +4,12 @@
 (function () {
   function statCounter() {
     var nums = document.querySelectorAll('.stat-number[data-count]');
+    function suffix(el) {
+      return el.dataset.suffix !== undefined ? el.dataset.suffix : '+';
+    }
     if (!nums.length || !('IntersectionObserver' in window)) {
       nums.forEach(function (el) {
-        el.textContent = (el.dataset.count || '0') + '+';
+        el.textContent = (el.dataset.count || '0') + suffix(el);
       });
       return;
     }
@@ -21,7 +24,7 @@
         var timer = setInterval(function () {
           current += step;
           if (current >= target) {
-            el.textContent = target + '+';
+            el.textContent = target + suffix(el);
             clearInterval(timer);
           } else {
             el.textContent = current;

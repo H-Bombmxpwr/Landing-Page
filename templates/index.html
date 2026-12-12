@@ -1,4 +1,6 @@
 {% extends "base.html" %}
+{% set meta_description = "Hunter Baisden, electrical and computer engineer in Washington, D.C. Featured projects, a playable chess board, and a pseudo-terminal." %}
+{% from "partials/icons.html" import university_icon, jhu_shield, parker_probe %}
 
 {% block title %}Hunter - Home{% endblock %}
 
@@ -20,6 +22,14 @@
                 <p class="hero-summary">
                     Projects here range from software tools and data work to experiments and useless junk.
                 </p>
+                {% if stats %}
+                <p class="hero-stats">
+                    <span><span class="stat-number" data-count="{{ stats.years_coding }}" data-suffix="">{{ stats.years_coding }}</span> years coding</span>
+                    <span class="hero-stats-sep" aria-hidden="true">·</span>
+                    <span><span class="stat-number" data-count="{{ stats.projects_count }}">{{ stats.projects_count }}+</span> projects</span>
+                </p>
+                {% endif %}
+                <p class="hero-now" data-now-building hidden></p>
                 <p class="hero-location dc-fireworks" role="button" tabindex="0" title="Celebrate">
                     <i class="fas fa-map-marker-alt"></i> {{ location_city }}
                     {% if location_flag %}
@@ -38,9 +48,13 @@
                     <a href="{{ url_for('personal_projects') }}" class="btn primary hero-btn">
                         <i class="fas fa-code"></i> View Projects
                     </a>
-                    <a href="{{ url_for('about') }}" class="btn primary hero-btn">
+                    <a href="{{ url_for('about') }}" class="btn ghost hero-btn">
                         <i class="fas fa-user"></i> About Me
                     </a>
+                    <span class="hero-social">
+                        <a href="https://github.com/H-Bombmxpwr" target="_blank" rel="noopener noreferrer" aria-label="GitHub" title="GitHub"><i class="fab fa-github"></i></a>
+                        <a href="https://www.linkedin.com/in/hunter-baisden/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" title="LinkedIn"><i class="fab fa-linkedin"></i></a>
+                    </span>
                 </div>
             </div>
             <div class="hero-visual">
@@ -53,25 +67,6 @@
     </a>
 </section>
 <div id="home-more"></div>
-
-{% if stats %}
-<section class="quick-stats animate-on-scroll">
-    <div class="stats-container">
-        <div class="stat-item">
-            <span class="stat-number" data-count="{{ stats.years_coding }}">0</span>
-            <span class="stat-label">Years Coding</span>
-        </div>
-        <div class="stat-item">
-            <span class="stat-number" data-count="{{ stats.projects_count }}">0</span>
-            <span class="stat-label">Projects</span>
-        </div>
-        <div class="stat-item">
-            <span class="stat-number" data-count="{{ stats.tech_count }}">0</span>
-            <span class="stat-label">Technologies</span>
-        </div>
-    </div>
-</section>
-{% endif %}
 
 {% if featured_projects %}
 <section class="featured-section animate-on-scroll">
@@ -104,30 +99,16 @@
         </a>
         {% endfor %}
     </div>
+    <p class="featured-more">
+        <a href="{{ url_for('personal_projects') }}">{{ parker_probe() }} all personal <i class="fas fa-arrow-right"></i></a>
+        <a href="{{ url_for('academic_projects') }}">{{ jhu_shield("home") }} all academic <i class="fas fa-arrow-right"></i></a>
+        <a href="{{ url_for('timeline') }}"><i class="fas fa-code-branch"></i> timeline <i class="fas fa-arrow-right"></i></a>
+    </p>
 </section>
 {% endif %}
+{% endblock %}
 
-<section class="quick-links animate-on-scroll">
-    <div class="quick-links-grid">
-        <a href="{{ url_for('personal_projects') }}" class="quick-link-card personal-card">
-            <div class="quick-link-icon">
-                <i class="fas fa-rocket"></i>
-            </div>
-            <h3>Personal Projects</h3>
-            <p>Side projects, experiments, and passion work</p>
-            <span class="quick-link-arrow"><i class="fas fa-arrow-right"></i></span>
-        </a>
-        <a href="{{ url_for('academic_projects') }}" class="quick-link-card academic-card">
-            <div class="quick-link-icon">
-                <i class="fas fa-graduation-cap"></i>
-            </div>
-            <h3>Academic Projects</h3>
-            <p>University coursework and research</p>
-            <span class="quick-link-arrow"><i class="fas fa-arrow-right"></i></span>
-        </a>
-    </div>
-</section>
-
+{% block after_terminal %}
 <section class="home-lyrics page-panel animate-on-scroll">
     <blockquote id="footer-lyrics" class="footer-lyrics-text"></blockquote>
     <p id="footer-song-info" class="footer-song-info"></p>
@@ -144,6 +125,7 @@
 
 {% block scripts %}
 <script src="{{ url_for('static', filename='js/anatomy.js') }}"></script>
+<script src="{{ url_for('static', filename='js/now-building.js') }}" defer></script>
 <script>
 /* Fade the "more below" hint once the visitor has started scrolling. */
 (function(){

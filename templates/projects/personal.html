@@ -1,4 +1,6 @@
 {% extends "base.html" %}
+{% set meta_description = "Personal projects by Hunter Baisden: websites, iPhone apps, Discord and Lichess bots, and other software experiments." %}
+{% from "partials/icons.html" import university_icon, jhu_shield, parker_probe %}
 
 {% block title %}Hunter - Personal Projects{% endblock %}
 
@@ -7,10 +9,10 @@
     <div class="page-header page-panel animate-on-scroll">
         <p class="page-eyebrow">Portfolio / Personal Work</p>
         <h1 class="page-title">
-            <i class="fas fa-rocket"></i>
+            {{ parker_probe() }}
             Personal Projects
         </h1>
-        <p class="page-subtitle">Various borderline useful projects, experiments, and one-offs.</p>
+        <p class="page-subtitle">Various borderline useful projects, experiments, and one-offs. <a href="{{ url_for('timeline') }}" class="timeline-link">[ view as timeline ]</a></p>
     </div>
 
     <nav class="section-nav page-panel animate-on-scroll">
@@ -62,6 +64,9 @@
                         {% endfor %}
                     </div>
                     <div class="project-card-links">
+                        {% if project.lichessUser %}
+                        <span class="lichess-status" data-lichess-status="{{ project.lichessUser }}" hidden></span>
+                        {% endif %}
                         {% if project.hasLive %}
                         <span class="link-indicator" title="Live Site"><i class="fas fa-external-link-alt"></i></span>
                         {% endif %}
@@ -81,4 +86,6 @@
 </section>
 {% endblock %}
 
-{% block scripts %}{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/lichess-status.js') }}" defer></script>
+{% endblock %}

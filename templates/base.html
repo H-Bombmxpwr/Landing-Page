@@ -11,8 +11,22 @@
 
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/terminal.css') }}">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.1.1/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/fontawesome/fa.css') }}">
     <title>{% block title %}Hunter{% endblock %}</title>
+    {% set _description = meta_description | default(default_description, true) %}
+    {% set _canonical = request.base_url %}
+    <meta name="description" content="{{ _description }}">
+    <link rel="canonical" href="{{ _canonical }}">
+    <meta property="og:type" content="{{ og_type | default('website') }}">
+    <meta property="og:site_name" content="{{ site_name }}">
+    <meta property="og:title" content="{{ self.title() }}">
+    <meta property="og:description" content="{{ _description }}">
+    <meta property="og:url" content="{{ _canonical }}">
+    <meta property="og:image" content="{{ share_image_url(og_image | default(none)) }}">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="{{ self.title() }}">
+    <meta name="twitter:description" content="{{ _description }}">
+    <meta name="twitter:image" content="{{ share_image_url(og_image | default(none)) }}">
     <script>
     /* Apply saved phosphor theme before paint to avoid a color flash. */
     (function(){
@@ -79,11 +93,14 @@ ready_</aside>
             </form>
         </section>
 
+        {% block after_terminal %}{% endblock %}
+
         <footer class="footer-bottom">
             <a href="https://github.com/H-Bombmxpwr/Landing-Page" target="_blank" class="github-footer">
                 <i class="fab fa-github"></i>
             </a>
             <span id="year"></span> - Hunter Baisden
+            <span class="shortcut-hint" title="Keyboard shortcuts">press <kbd>?</kbd> for shortcuts</span>
             <div class="phosphor-toggle" role="group" aria-label="Phosphor color theme">
                 <button type="button" class="theme-opt" data-theme="green" aria-pressed="false">green</button>
                 <button type="button" class="theme-opt" data-theme="amber" aria-pressed="false">amber</button>
@@ -95,6 +112,7 @@ ready_</aside>
     <script>window.SITE_LOCATION = {{ {'city': location_city, 'hometown': hometown_city} | tojson }};</script>
     <script src="{{ url_for('static', filename='js/site.js') }}"></script>
     <script src="{{ url_for('static', filename='js/effects.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/shortcuts.js') }}" defer></script>
     <script src="{{ url_for('static', filename='js/portrait.js') }}"></script>
     <script src="{{ url_for('static', filename='js/lyrics-footer.js') }}"></script>
     <script src="{{ url_for('static', filename='js/terminal-doom.js') }}"></script>

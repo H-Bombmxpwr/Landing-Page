@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% set meta_description = "Every project Hunter Baisden has built, personal and academic, in order from newest to oldest." %}
+
+{% block title %}Hunter - Project Timeline{% endblock %}
+
+{% block content %}
+<section class="page-shell projects-page timeline-page">
+    <div class="page-header page-panel animate-on-scroll">
+        <p class="page-eyebrow">Portfolio / Timeline</p>
+        <h1 class="page-title">
+            <i class="fas fa-code-branch"></i>
+            Project Timeline
+        </h1>
+        <p class="page-subtitle">{{ project_count }} projects, newest first. Back to
+            <a href="{{ url_for('personal_projects') }}" class="timeline-link">[ personal ]</a> or
+            <a href="{{ url_for('academic_projects') }}" class="timeline-link">[ academic ]</a></p>
+    </div>
+
+    <nav class="section-nav page-panel animate-on-scroll">
+        {% for year, projects in years %}
+        <a href="#year-{{ year }}" class="section-nav-link">{{ year }}</a>
+        {% endfor %}
+    </nav>
+
+    <div class="timeline page-panel animate-on-scroll">
+        {% for year, projects in years %}
+        <section class="timeline-year" id="year-{{ year }}">
+            <h2 class="group-title">{{ year }} <span class="timeline-year-count">{{ projects|length }}</span></h2>
+            <ol class="timeline-list">
+                {% for project in projects %}
+                <li class="timeline-item">
+                    <span class="timeline-date">{{ project.date }}</span>
+                    <span class="timeline-dot" aria-hidden="true"></span>
+                    <a href="{{ url_for('project_detail', project_id=project.id) }}" class="timeline-card">
+                        <img src="{{ image_url(project.iconImagePath) }}" alt="" class="timeline-thumb" loading="lazy" decoding="async">
+                        <span class="timeline-body">
+                            <span class="timeline-title">{{ project.title }}
+                                <span class="timeline-kind">{{ project.university if project.category == 'academic' and project.university else project.subcategory or project.category }}</span>
+                            </span>
+                            <span class="timeline-desc">{{ project.shortDescription }}</span>
+                            <span class="project-card-tags">
+                                {% for tag in project.tags[:4] %}<span class="tag">{{ tag }}</span>{% endfor %}
+                            </span>
+                        </span>
+                    </a>
+                </li>
+                {% endfor %}
+            </ol>
+        </section>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}{% endblock %}

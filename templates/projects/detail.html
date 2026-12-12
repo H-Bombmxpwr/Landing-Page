@@ -1,4 +1,7 @@
 {% extends "base.html" %}
+{% set meta_description = project.shortDescription or (project.description[0] if project.description else none) %}
+{% set og_image = project.iconImagePath %}
+{% set og_type = "article" %}
 
 {% block title %}{{ project.title }} - Hunter{% endblock %}
 
@@ -21,7 +24,7 @@
         </div>
     </div>
 
-    <div class="detail-layout">
+    <div class="detail-layout{% if hero_wide %} detail-layout--wide{% endif %}">
         <div class="detail-image-side">
             <div class="page-panel detail-image-panel">
                 <div class="detail-image-container" onclick="openLightbox(0)">
@@ -45,14 +48,14 @@
                     Visit Site
                 </a>
                 {% endif %}
-                {% if project.hasGithub and project.githubLink %}
-                <a href="{{ project.githubLink }}" target="_blank" rel="noopener noreferrer" class="detail-link-btn github">
+                {% for repo in github_repos %}
+                <a href="{{ repo.url }}" target="_blank" rel="noopener noreferrer" class="detail-link-btn github">
                     <i class="fab fa-github"></i>
-                    View Code
+                    View Code{% if repo.label %} ({{ repo.label }}){% endif %}
                 </a>
-                {% endif %}
+                {% endfor %}
                 {% if project.hasVideo and project.videoLink %}
-                <a href="{{ project.videoLink }}" target="_blank" rel="noopener noreferrer" class="detail-link-btn video">
+                <a href="{{ '#project-video' if video_id else project.videoLink }}"{% if not video_id %} target="_blank" rel="noopener noreferrer"{% endif %} class="detail-link-btn video">
                     <i class="fas fa-play-circle"></i>
                     Watch Video
                 </a>
@@ -64,12 +67,52 @@
                 </a>
                 {% endif %}
             </div>
+
+            {% for repo in github_repos %}
+            <div class="github-stats" data-github-repo="{{ repo.slug }}"{% if repo.label %} data-github-label="{{ repo.label }}"{% endif %} hidden></div>
+            {% endfor %}
         </div>
     </div>
+
+    {% if video_id %}
+    <div class="detail-video-section page-panel" id="project-video">
+        <h2 class="gallery-header"><i class="fas fa-play-circle"></i> Video</h2>
+        <div class="video-facade" data-video-id="{{ video_id }}">
+            <button type="button" class="video-facade-btn" aria-label="Play video: {{ project.title }}">
+                <img src="https://i.ytimg.com/vi/{{ video_id }}/hqdefault.jpg" alt="" loading="lazy" decoding="async">
+                <span class="video-facade-play" aria-hidden="true"><i class="fas fa-play"></i></span>
+            </button>
+        </div>
+        <a href="{{ project.videoLink }}" target="_blank" rel="noopener noreferrer" class="embed-open-link">open on youtube <i class="fas fa-arrow-up-right-from-square"></i></a>
+    </div>
+    {% endif %}
+
+    {% if project.embedLive and project.liveLink %}
+    <div class="detail-live-section page-panel">
+        <h2 class="gallery-header"><i class="fas fa-globe"></i> Live Demo</h2>
+        <div class="live-frame">
+            <div class="live-frame-bar">
+                <span class="live-frame-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="live-frame-url">{{ project.liveLink }}</span>
+                <a href="{{ project.liveLink }}" target="_blank" rel="noopener noreferrer" class="live-frame-open" title="Open in a new tab"><i class="fas fa-arrow-up-right-from-square"></i></a>
+            </div>
+            {% set self_embed = project.embedLive == 'self' %}
+            <div class="live-frame-body"
+                 data-live-src="{{ url_for('project_detail', project_id=project.id) if self_embed else project.liveLink }}"
+                 {% if self_embed %}data-live-self{% endif %}>
+                <button type="button" class="live-frame-launch">
+                    <span class="live-frame-launch-label">[ <i class="fas fa-play"></i> launch live site ]</span>
+                    <span class="live-frame-launch-note">{% if self_embed %}opens this site inside itself, again and again{% else %}loads {{ project.liveLink | replace('https://', '') | replace('http://', '') | trim('/') }} right here{% endif %}</span>
+                </button>
+            </div>
+        </div>
+    </div>
+    {% endif %}
 
     {% if project.lichessUser %}
     <div class="detail-lichess-section page-panel">
         <h2 class="gallery-header"><i class="fas fa-chess"></i> Most Recent Game</h2>
+        <p class="lichess-status lichess-status-detail" data-lichess-status="{{ project.lichessUser }}" data-lichess-detail hidden></p>
         <div id="lichess-embed-container" class="lichess-embed-container">
             <p class="lichess-loading">Loading most recent game...</p>
         </div>
@@ -102,6 +145,12 @@
 {% endblock %}
 
 {% block scripts %}
+{% if github_repos %}
+<script src="{{ url_for('static', filename='js/github-stats.js') }}" defer></script>
+{% endif %}
+{% if project.lichessUser %}
+<script src="{{ url_for('static', filename='js/lichess-status.js') }}" defer></script>
+{% endif %}
 <script type="application/json" id="project-detail-data">
 {
   "images": [

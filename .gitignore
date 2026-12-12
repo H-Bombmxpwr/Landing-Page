@@ -136,3 +136,9 @@ dmypy.json
 .pyre/
 
 .DS_Store
+# Visitor database: production keeps it on the Railway volume (DATA_DIR=/data);
+# the local copy is dev-only and changes on every page view.
+static/data/visitors.sqlite3
+static/data/visitors.sqlite3-journal
+static/data/visitors.sqlite3-wal
+static/data/visitors.sqlite3-shm

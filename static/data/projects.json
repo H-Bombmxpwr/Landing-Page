@@ -5,11 +5,9 @@
       "title": "Caissa",
       "shortDescription": "A desktop chess workbench — a lighter ChessBase, with your games kept as plain PGN",
       "description": [
-        "A desktop chess database and analysis workbench, built as a lighter alternative to ChessBase. Games are kept as ordinary PGN files in folders you can read, copy and back up; the SQLite database is only an index over that text, so losing it costs you search rather than chess. Everything runs on your own machine — no account, no cloud library, no telemetry.",
-        "A bundled Stockfish analyses positions live, with up to five variations each drawn in its own colour on the board, and a telemetry panel reporting search depth, nodes per second, hash pressure, thread count against the machine's cores, and CPU temperature and wattage where the hardware publishes them. One click annotates an entire game, writing evaluations and blunder glyphs straight into the PGN.",
-        "The opening explorer walks a collection's tree move by move and scores every line from the named player's side rather than White's — your own games, or a database of one strong player's. It shows win/draw/loss splits, average opposition, a score-by-year trend for lines that stopped working, and a scan that ranks the openings which actually cost the most points. Aggregation happens in SQL, so a twenty-thousand-game collection answers in about forty milliseconds.",
-        "Imports handle almost anything: PGN files, ZIP/GZ/BZ2/ZST archives, folders and URLs, whole lichess accounts streamed without a size cap, chess.com, and ChessBase exports — including their Windows-1252 encoding, which most readers mangle, and their richer tag set of teams, titles, FIDE IDs and tournament dates. A linked lichess account can pull in private studies and keep importing new games as they are played.",
-        "Lichess studies become spaced-repetition repertoire drills you play blindfold, a seven-level visualisation trainer sits alongside, PDFs can be read next to the board, and positions link out to tablebase results and Wikipedia background. Written in Python and vanilla JavaScript with no build step, with two independent chess engines — one per language — both verified against the standard perft positions."
+        "A desktop chess database and analysis workbench, built as a lighter alternative to ChessBase. Games stay as plain PGN files you own, with SQLite as a fast index over them.",
+        "A bundled Stockfish shows up to five live lines, and the opening explorer scores each line from your side of the board.",
+        "It imports from lichess, chess.com and ChessBase, and turns studies into blindfold repertoire drills."
       ],
       "iconImage": "caissa.png",
       "tags": [
@@ -33,18 +31,16 @@
       "date": "2026-09",
       "rank": 1,
       "subcategory": "Other Software",
-      "homeFeaturedRank": 2
+      "homeFeaturedRank": 3
     },
     {
       "id": "steady",
       "title": "Steady",
       "shortDescription": "iPhone app for weight loss with an adaptive calorie budget and AI food logging",
       "description": [
-        "An iOS app for weight loss and fitness that learns your actual metabolism rather than trusting a textbook formula. After about two weeks of logging it compares what you really ate against how your weight trend moved, works out what you are genuinely burning, and corrects your daily calorie budget from your own results.",
-        "Food logging runs through Google Gemini: describe a meal in a sentence, dictate it, photograph the plate, or paste a recipe link, and every component comes back as its own line item with a full nutrition panel. It also scans barcodes and searches a three-million-product database, and every number stays editable.",
-        "It builds real workouts from an 873-exercise database with set-by-set logging, syncs two ways with Apple Health so Garmin and Apple Watch data flows in automatically, and computes what to eat around training — carbs per hour during long sessions, fluids, and recovery protein — with training days raising that day's calorie and water targets to match.",
-        "Everything is local-first: no account, no server, and no analytics. Progress photos sit behind Face ID and never touch the photo library, and the only thing that ever leaves the phone is a meal description you explicitly send for an estimate. Written in SwiftUI with SwiftData, WidgetKit, and HealthKit.",
-        "iPhone only, requires iOS 18 or later. Currently in TestFlight beta — the link below goes to the documentation site until there is a public download."
+        "A weight-loss app that learns your real metabolism: after about two weeks it compares what you ate with how your weight moved, and corrects your calorie budget.",
+        "Log meals by describing or photographing them (estimated with Google Gemini) or by barcode. Workouts sync with Apple Health.",
+        "Local-first, with no account and no analytics. The iPhone app is in TestFlight beta, with an Android version alongside it."
       ],
       "iconImage": "steady.png",
       "tags": [
@@ -57,6 +53,16 @@
       ],
       "hasGithub": true,
       "githubLink": "https://github.com/H-Bombmxpwr/steady",
+      "githubLinks": [
+        {
+          "label": "iOS",
+          "url": "https://github.com/H-Bombmxpwr/steady"
+        },
+        {
+          "label": "Android",
+          "url": "https://github.com/H-Bombmxpwr/SteadyAndroid"
+        }
+      ],
       "hasLive": true,
       "liveLink": "https://h-bombmxpwr.github.io/steady/",
       "hasVideo": false,
@@ -75,8 +81,9 @@
       "title": "Album Poster Generator",
       "shortDescription": "Generate cool album posters using the Spotify API",
       "description": [
-        "This is a website to generate a cool album poster. It interacts with the Spotify API for all of the album data.",
-        "It will take an album and generate a poster with the album artwork, tracklist, and other metadata beautifully arranged."
+        "Turns any Spotify album or playlist into a printable poster. It pulls the cover art, tracklist, release date, runtime and label from the Spotify API and renders the poster on the server with Pillow.",
+        "Pick from five layouts, fonts, and colors suggested from the cover art, then click any part of the poster to edit it or drag it into place, with full undo.",
+        "Export in high resolution, share a link that rebuilds the exact poster, or browse a daily wall of the current top albums."
       ],
       "iconImage": "The_Queen_Is_Dead.png",
       "tags": [
@@ -89,6 +96,7 @@
       "githubLink": "https://github.com/H-Bombmxpwr/MusicPoster",
       "hasLive": true,
       "liveLink": "https://album.hxr.life",
+      "embedLive": true,
       "hasVideo": false,
       "videoLink": "",
       "hasDownload": false,
@@ -98,17 +106,16 @@
       "rank": 1,
       "subcategory": "Websites",
       "homeFeatured": true,
-      "homeFeaturedRank": 3
+      "homeFeaturedRank": 2
     },
     {
       "id": "lidar-lense",
       "title": "LiDAR Lense",
-      "shortDescription": "iPhone app using LiDAR to map obstacles in real-time",
+      "shortDescription": "iPhone app pairing a live LiDAR mesh with real-time object detection",
       "description": [
-        "My iPhone app that uses the LiDAR sensor on iPhone Pro models to help map the room around you.",
-        "It identifies potential obstacles and displays them on the screen with a live distance readout as you walk around in real time.",
-        "Written in Swift and Python, the repository is currently private.",
-        "iPhone only, and requires a Pro model with a LiDAR sensor."
+        "An iPhone app that uses the LiDAR sensor on Pro models to build a live 3D mesh of the room around you and overlay it on the camera view.",
+        "At the same time, a YOLOv3 model running through CoreML detects objects in real time and labels each one with a bounding box and confidence score.",
+        "Written in Swift with ARKit and CoreML, plus Python. Needs a LiDAR-equipped iPhone or iPad Pro."
       ],
       "iconImage": "lense.png",
       "tags": [
@@ -116,10 +123,11 @@
         "Python",
         "iOS",
         "LiDAR",
-        "Computer Vision"
+        "ARKit",
+        "CoreML"
       ],
-      "hasGithub": false,
-      "githubLink": "",
+      "hasGithub": true,
+      "githubLink": "https://github.com/H-Bombmxpwr/LiDARLense",
       "hasLive": false,
       "liveLink": "",
       "hasVideo": false,
@@ -127,7 +135,7 @@
       "hasDownload": false,
       "downloadLink": "",
       "featured": false,
-      "date": "2023-06",
+      "date": "2024-05",
       "rank": 2,
       "subcategory": "Mobile Applications"
     },
@@ -165,9 +173,9 @@
       "title": "Taylor Series Visualizer",
       "shortDescription": "Browser Based Tool for visualizing Taylor Series",
       "description": [
-        "This site lets you visualize Taylor series approximations of a function in real time, showing the original curve alongside its polynomial as you adjust the expansion point and order.",
-        "It includes interactive plotting with error visualization, so you can see exactly where and how the approximation diverges as you move away from the center.",
-        "The interface also generates the corresponding LaTeX for both the general Taylor form and the expanded polynomial, with quick copy support for notes or reports."
+        "Visualize Taylor series approximations in real time, with the original function drawn next to its polynomial as you change the center and the order.",
+        "Error plotting shows exactly where, and how quickly, the approximation drifts away from the function.",
+        "It also writes out the LaTeX for the general form and the expanded polynomial, ready to copy into notes or a report."
       ],
       "iconImage": "taylor.jpg",
       "tags": [
@@ -180,6 +188,7 @@
       "githubLink": "https://github.com/H-Bombmxpwr/taylor-series",
       "hasLive": true,
       "liveLink": "https://taylor.hxr.life",
+      "embedLive": true,
       "hasVideo": false,
       "videoLink": "",
       "hasDownload": false,
@@ -208,6 +217,7 @@
       "githubLink": "https://github.com/H-Bombmxpwr/song-swears",
       "hasLive": true,
       "liveLink": "https://swears.hxr.life/",
+      "embedLive": true,
       "hasVideo": false,
       "videoLink": "",
       "hasDownload": false,
@@ -233,7 +243,7 @@
         "Spotify API",
         "Parallelization"
       ],
-      "hasGithub": true,
+      "hasGithub": false,
       "githubLink": "https://github.com/H-Bombmxpwr/Music_DJ_Downloader",
       "hasLive": false,
       "liveLink": "",
@@ -252,10 +262,9 @@
       "shortDescription": "Feature-rich Discord bot with music, trivia, and more",
       "description": [
         "My first ever Discord bot! Built using discord.py, it was incredibly janky at first but now is refined and was a good learning experience.",
-        "It now has a wide range of features including music playback, trivia games, image manipulation, and more, spanning over 70 commands.",
-        "He is named Clarence, and is Clarice's brother"
+        "It now has a wide range of features including music playback, trivia games, image manipulation, and more, spanning over 70 commands."
       ],
-      "iconImage": "clarence.jpg",
+      "iconImage": "clarence.png",
       "tags": [
         "Python",
         "discord.py",
@@ -306,9 +315,9 @@
       "title": "This Website!",
       "shortDescription": "Flask portfolio with a brutalist-terminal look and a working in-page shell you can navigate with.",
       "description": [
-        "The site you're on — Flask + vanilla JS, no framework, no build step. Brutalist-terminal aesthetic in IBM Plex Mono with a green/amber phosphor toggle.",
-        "Signature feature: a pseudo-terminal in the footer that models the site as a virtual filesystem. Use `ls` and `cd` to walk it, `open` to navigate, `ssh` to jump to a project's external links, and `doom` to boot a vendored js13k Doom clone. Tab anywhere on the site focuses the prompt; arrows cycle history; tab-completes cwd-aware paths.",
-        "Also includes a SQLite-backed visitor map, a lyric rotator, and per-project galleries with a lightbox."
+        "The site you're on: Flask and vanilla JS with no framework and no build step, in a brutalist terminal style with a green/amber phosphor toggle.",
+        "Its main feature is the pseudo-terminal in the footer, which treats the site as a filesystem: ls, cd and open to get around, and doom to play a small Doom clone.",
+        "It also has a visitor map, a lyric rotator and project galleries. Launch the live demo below to watch it open inside itself."
       ],
       "iconImage": "images.jpg",
       "tags": [
@@ -323,6 +332,7 @@
       "githubLink": "https://github.com/H-Bombmxpwr/Landing-Page",
       "hasLive": true,
       "liveLink": "https://home.hxr.life/",
+      "embedLive": "self",
       "hasVideo": false,
       "videoLink": "",
       "hasDownload": false,
@@ -353,6 +363,7 @@
       "githubLink": "",
       "hasLive": true,
       "liveLink": "https://www.peytonbaisden.com/",
+      "embedLive": true,
       "hasVideo": false,
       "videoLink": "",
       "hasDownload": false,
@@ -397,9 +408,9 @@
       "description": [
         "A chess bot that I built with the help of Claude to help me practice the openings I play in chess",
         "Plays moves based on random seeding from the masters database, and then plays a user set stockfish level after the opening book hit its limit",
-        "Named Clarice as she is Clarence's sister"
+        "Currently offline, as I only put it online for practice sessions."
       ],
-      "iconImage": "clarice.webp",
+      "iconImage": "clarice.png",
       "tags": [
         "Python",
         "Lichess API",
@@ -408,7 +419,7 @@
       ],
       "hasGithub": true,
       "githubLink": "https://github.com/H-Bombmxpwr/clarice",
-      "hasLive": true,
+      "hasLive": false,
       "liveLink": "https://lichess.org/@/claricethebot",
       "hasVideo": false,
       "videoLink": "",
@@ -631,10 +642,9 @@
       "title": "Simulating Language Death",
       "shortDescription": "Reproducing Abrams & Strogatz's language death model, then extending it to a 22,500-variable cellular automaton where minority languages survive",
       "description": [
-        "Final project for Modeling and Simulation of Complex Systems, reproducing and extending Abrams & Strogatz, \"Modelling the dynamics of language death,\" Nature 424, 900 (2003).",
-        "Two languages compete for speakers. The original paper models the fraction of speakers with a single ODE driven by status (s) and volatility (a), and reaches a bleak conclusion: one language always dies. I reproduced that baseline, then extended it into a stochastic cellular automaton on a 150x150 lattice — 22,500 coupled variables, one speaker per site — where the same conversion rule acts on each speaker's local Moore neighborhood instead of the global population.",
-        "That single substitution changes the ending. Space lets domains coarsen into dialect-like borders, minority languages hold out in strongholds where their status is locally high, and below a volatility of a = 1 the two languages genuinely coexist rather than one going extinct. A parameter sweep over both s and a maps out the full phase diagram of extinction versus coexistence.",
-        "Written in Python with NumPy for the simulations and Manim Community for the animated presentation, with every scene rendered directly from the saved simulation data. The repository is currently private."
+        "Final project for Modeling and Simulation of Complex Systems, reproducing Abrams & Strogatz's 2003 model of two languages competing for speakers, in which one always dies.",
+        "I extended it into a cellular automaton of 22,500 speakers who only hear their neighbors. With space added, minority languages survive in local strongholds and the two can coexist.",
+        "Built in Python with NumPy, with the video animated in Manim. The repository is private."
       ],
       "iconImage": "stronghold.png",
       "tags": [
@@ -664,10 +674,9 @@
       "title": "Baltimore Air Quality Analysis",
       "shortDescription": "Data-driven investigation of Wheelabrator Baltimore's air pollution impact vs the I-95 corridor using 6 years of EPA data",
       "description": [
-        "Investigates whether neighborhoods downwind of Wheelabrator Baltimore (the city's largest stationary air pollution source) experience worse air quality than those downwind of I-95 highway traffic.",
-        "Built a full data pipeline that pulls 6 years of hourly wind data from Iowa Mesonet, daily pollutant readings from EPA AQS, and facility emissions from EPA NEI, then classifies each day by wind exposure and compares pollution levels across monitor stations.",
-        "Features an interactive dashboard with Folium maps, Plotly charts, wind roses, pollution roses, directional comparisons, and seasonal breakdowns across 15 study neighborhoods in 3 exposure groups.",
-        "Made in my \"Geospatial Intelligence: the art and science for better understanding our world\" Class"
+        "Investigates whether neighborhoods downwind of Wheelabrator Baltimore, the city's largest stationary air-pollution source, breathe worse air than those downwind of I-95.",
+        "A data pipeline joins 6 years of hourly wind data, EPA pollutant readings and facility emissions, then sorts each day by wind exposure and compares monitors.",
+        "The results live in an interactive dashboard of maps, charts and pollution roses. Made for my Geospatial Intelligence class."
       ],
       "iconImage": "map.png",
       "tags": [
@@ -683,6 +692,7 @@
       "githubLink": "https://github.com/H-Bombmxpwr/baltimore-wheelabrator-",
       "hasLive": true,
       "liveLink": "https://h-bombmxpwr.github.io/baltimore-wheelabrator-/",
+      "embedLive": true,
       "hasVideo": false,
       "videoLink": "",
       "hasDownload": false,

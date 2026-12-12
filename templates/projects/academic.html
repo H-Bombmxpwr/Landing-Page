@@ -1,22 +1,28 @@
 {% extends "base.html" %}
+{% set meta_description = "Academic projects by Hunter Baisden from the University of Illinois and Johns Hopkins: hardware, FPGA, embedded systems and algorithms." %}
+{% from "partials/icons.html" import university_icon, jhu_shield, parker_probe %}
 
 {% block title %}Hunter - Academic Projects{% endblock %}
 
 {% block content %}
+{% set university_wiki = {
+    "University of Illinois": "https://en.wikipedia.org/wiki/University_of_Illinois_Urbana-Champaign",
+    "Johns Hopkins University": "https://en.wikipedia.org/wiki/Johns_Hopkins_University",
+} %}
 <section class="page-shell projects-page academic-projects">
     <div class="page-header page-panel animate-on-scroll">
         <p class="page-eyebrow">Portfolio / Academic Work</p>
         <h1 class="page-title">
-            <i class="fas fa-graduation-cap"></i>
+            {{ jhu_shield("title") }}
             Academic Projects
         </h1>
-        <p class="page-subtitle">Coursework, research, and technical builds from school.</p>
+        <p class="page-subtitle">Coursework, research, and technical builds from school. <a href="{{ url_for('timeline') }}" class="timeline-link">[ view as timeline ]</a></p>
     </div>
 
     <nav class="section-nav page-panel animate-on-scroll">
         {% for university, projects in grouped_projects %}
         <a href="#section-{{ university|lower|replace(' ', '-') }}" class="section-nav-link">
-            <i class="fas fa-university"></i>
+            {{ university_icon(university, "nav" ~ loop.index) }}
             {{ university }}
         </a>
         {% endfor %}
@@ -24,9 +30,18 @@
 
     {% for university, projects in grouped_projects %}
     <div class="project-group page-panel animate-on-scroll" id="section-{{ university|lower|replace(' ', '-') }}">
+        {% set wiki = university_wiki.get(university) %}
         <h2 class="group-title">
-            <i class="fas fa-university"></i>
+            {% if wiki %}
+            <a href="{{ wiki }}" class="group-title-link" target="_blank" rel="noopener noreferrer" title="{{ university }} on Wikipedia">
+                {{ university_icon(university, "group" ~ loop.index) }}
+                {{ university }}
+                <i class="fas fa-arrow-up-right-from-square group-title-ext" aria-hidden="true"></i>
+            </a>
+            {% else %}
+            {{ university_icon(university, "group" ~ loop.index) }}
             {{ university }}
+            {% endif %}
         </h2>
         <div class="projects-grid stagger-children">
             {% for project in projects %}
@@ -65,4 +80,5 @@
 </section>
 {% endblock %}
 
-{% block scripts %}{% endblock %}
+{% block scripts %}
+{% endblock %}

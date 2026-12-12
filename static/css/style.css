@@ -963,7 +963,7 @@ input:focus, .select:focus, .num:focus{
 }
 .stats-container{
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 0;
   border: 1px solid var(--border);
   background: var(--surface);
@@ -2482,3 +2482,511 @@ html.lab-locked .container { z-index: 1001; }
   .scanlines { display: none; }
   .portrait-progress { display: none; }
 }
+
+/* ---------- inline brand icons (partials/icons.html) ------------------- */
+.brand-icon{
+  height: 1em;
+  width: auto;
+  flex: none;
+  vertical-align: -0.14em;
+  overflow: visible;
+  color: var(--accent);
+}
+.page-title .brand-icon { height: 0.95em; }
+.section-nav-link .brand-icon { height: 1.05em; margin-right: 0.15em; }
+.group-title .brand-icon { height: 1.1em; }
+.quick-link-icon .brand-icon { height: 1.35rem; }
+.group-title-link{
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: inherit;
+  text-decoration: none;
+}
+.group-title-link:hover { color: var(--accent-bright); text-decoration: none; }
+.group-title-ext { font-size: 0.6em; opacity: 0; transition: opacity 0.15s var(--ease); }
+.group-title-link:hover .group-title-ext,
+.group-title-link:focus-visible .group-title-ext { opacity: 0.8; }
+
+/* 404 "did you mean" */
+.error-suggestions { margin: 18px 0 6px; font-family: var(--mono); }
+.error-suggestions-label { color: var(--muted); font-size: 0.85rem; margin: 0 0 6px; }
+.error-suggestions ul { list-style: none; margin: 0; padding: 0; }
+.error-suggestions li { margin: 4px 0; }
+.error-suggestions a { color: var(--accent); }
+.error-suggestions a:hover { color: var(--accent-bright); }
+
+.timeline-link { font-family: var(--mono); font-size: 0.85rem; white-space: nowrap; }
+
+/* ---------- timeline page ---------------------------------------------- */
+.timeline { padding: 26px 28px; }
+.timeline-year + .timeline-year { margin-top: 30px; }
+.timeline-year-count{
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  padding: 0 6px;
+}
+.timeline-list{
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-left: 1px solid var(--border-strong);
+  margin-left: 74px;
+}
+.timeline-item{
+  position: relative;
+  padding: 0 0 14px 22px;
+}
+.timeline-date{
+  position: absolute;
+  left: -78px;
+  top: 14px;
+  width: 64px;
+  text-align: right;
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.timeline-dot{
+  position: absolute;
+  left: -5px;
+  top: 18px;
+  width: 9px;
+  height: 9px;
+  background: var(--surface);
+  border: 1px solid var(--accent);
+}
+.timeline-item:hover .timeline-dot { background: var(--accent); }
+.timeline-card{
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 0.15s var(--ease);
+}
+.timeline-card:hover { border-color: var(--accent); text-decoration: none; }
+.timeline-thumb{
+  width: 56px;
+  height: 56px;
+  object-fit: cover;
+  flex: none;
+  border: 1px solid var(--border);
+}
+.timeline-body { display: grid; gap: 4px; min-width: 0; }
+.timeline-title{
+  font-family: var(--mono);
+  font-weight: 700;
+  color: var(--text-strong);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+}
+.timeline-kind{
+  font-weight: 400;
+  font-size: 0.72rem;
+  color: var(--accent);
+  text-transform: lowercase;
+}
+.timeline-desc { color: var(--muted); font-size: 0.85rem; line-height: 1.6; }
+@media (max-width: 640px){
+  .timeline-list { margin-left: 6px; }
+  .timeline-date { position: static; display: block; width: auto; text-align: left; margin-bottom: 4px; }
+  .timeline-thumb { width: 44px; height: 44px; }
+}
+
+/* ---------- keyboard shortcut help (shortcuts.js) ---------------------- */
+.shortcut-overlay{
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(2px);
+}
+.shortcut-overlay[hidden] { display: none; }
+.shortcut-panel{
+  font-family: var(--mono);
+  background: var(--surface);
+  border: 1px solid var(--accent-dim);
+  box-shadow: 0 0 0 1px var(--border), 0 18px 60px rgba(0, 0, 0, 0.6);
+  padding: 20px 24px;
+  min-width: 300px;
+  max-width: calc(100vw - 32px);
+}
+.shortcut-title { color: var(--accent); margin: 0 0 14px; font-size: 0.85rem; }
+.shortcut-list{
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 18px;
+  margin: 0 0 16px;
+  font-size: 0.85rem;
+}
+.shortcut-list dt { display: flex; gap: 4px; }
+.shortcut-list dd { margin: 0; color: var(--muted); }
+.shortcut-list kbd, .shortcut-hint kbd{
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  color: var(--accent);
+  border: 1px solid var(--accent-dim);
+  padding: 0 6px;
+  min-width: 1.6em;
+  text-align: center;
+}
+.shortcut-close{
+  font: inherit;
+  font-size: 0.8rem;
+  color: var(--accent);
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.shortcut-hint { color: var(--muted); font-size: 0.75rem; margin-left: 12px; }
+@media (hover: none) { .shortcut-hint { display: none; } }
+
+/* ---------- lichess bot status (lichess-status.js) --------------------- */
+.lichess-status{
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+.lichess-status[hidden] { display: none; }
+.lichess-status-detail { font-size: 0.82rem; margin: -6px 0 14px; gap: 0; }
+.lichess-status-detail .lichess-dot { margin-right: 8px; }
+.lichess-dot{
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--muted);
+  opacity: 0.6;
+}
+.lichess-status.is-online .lichess-dot,
+.lichess-status.is-playing .lichess-dot{
+  background: #3ddc84;
+  opacity: 1;
+  box-shadow: 0 0 6px #3ddc84;
+}
+.lichess-status.is-online .lichess-state,
+.lichess-status.is-playing .lichess-state { color: #3ddc84; }
+.lichess-result { color: var(--accent); }
+.lichess-result.is-loss { color: var(--muted); }
+
+/* ---------- project page: wide hero ------------------------------------ */
+/* Wide screenshots / video stills run full-width above the text. */
+.detail-layout--wide { grid-template-columns: 1fr; }
+.detail-layout--wide .detail-image-side .detail-image-panel { border-right: 1px solid var(--border); border-bottom: 0; margin: 0; }
+.detail-layout--wide .detail-main-image { max-height: 560px; object-fit: contain; margin: 0 auto; }
+.detail-layout--wide .detail-image-container { display: flex; justify-content: center; }
+
+/* ---------- project page: video (click to play) ------------------------ */
+.detail-video-section, .detail-live-section { padding: 26px 28px; }
+.video-facade{
+  position: relative;
+  aspect-ratio: 16 / 9;
+  max-width: 960px;
+  margin: 0 auto;
+  border: 1px solid var(--border-strong);
+  background: #000;
+}
+.video-facade-btn{
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.video-facade-btn img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0.8; transition: opacity 0.2s var(--ease); }
+.video-facade-btn:hover img, .video-facade-btn:focus-visible img { opacity: 1; }
+.video-facade-play{
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 72px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  font-size: 1.4rem;
+  color: var(--bg);
+  background: var(--accent);
+  box-shadow: 0 0 0 6px var(--accent-glow);
+  transition: transform 0.15s var(--ease);
+}
+.video-facade-btn:hover .video-facade-play { transform: translate(-50%, -50%) scale(1.08); }
+.video-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.embed-open-link{
+  display: inline-block;
+  margin-top: 10px;
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.embed-open-link:hover { color: var(--accent); }
+.embed-open-link i { font-size: 0.8em; }
+
+/* ---------- project page: live demo (click to launch) ------------------ */
+.live-frame { border: 1px solid var(--border-strong); background: var(--surface-2); }
+.live-frame-bar{
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  font-family: var(--mono);
+  font-size: 0.78rem;
+}
+.live-frame-dots { display: inline-flex; gap: 6px; }
+.live-frame-dots i { width: 8px; height: 8px; border: 1px solid var(--border-strong); border-radius: 50%; display: block; }
+.live-frame-url{
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  padding: 3px 10px;
+}
+.live-frame-open { color: var(--muted); }
+.live-frame-open:hover { color: var(--accent); }
+.live-frame-body{
+  position: relative;
+  height: min(70vh, 680px);
+  background:
+    repeating-linear-gradient(0deg, transparent 0 22px, rgba(255, 255, 255, 0.015) 22px 23px),
+    var(--bg);
+}
+.live-frame-launch{
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  display: grid;
+  place-content: center;
+  gap: 10px;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  font-family: var(--mono);
+}
+.live-frame-launch-label { color: var(--accent); font-size: 1rem; font-weight: 700; }
+.live-frame-launch-label i { font-size: 0.8em; margin: 0 4px; }
+.live-frame-launch-note { color: var(--muted); font-size: 0.78rem; }
+.live-frame-launch:hover .live-frame-launch-label,
+.live-frame-launch:focus-visible .live-frame-launch-label { color: var(--accent-bright); text-shadow: 0 0 12px var(--accent-glow); }
+.live-frame-iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #fff; }
+
+/* ---------- project page: github stats --------------------------------- */
+.github-stats{
+  margin-top: 18px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  font-family: var(--mono);
+  font-size: 0.8rem;
+}
+.github-stats[hidden] { display: none; }
+.github-stats p { margin: 0 0 8px; }
+.github-stats-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: baseline; }
+.github-stats-prompt { color: var(--accent); }
+.github-stats-repo { color: var(--muted); }
+.github-stats-repo:hover { color: var(--accent); }
+.github-stats-commit { display: flex; flex-wrap: wrap; gap: 10px; align-items: baseline; }
+.github-stats-msg { color: var(--text-strong); }
+.github-stats-msg::before { content: "\201C"; color: var(--muted); }
+.github-stats-msg::after { content: "\201D"; color: var(--muted); }
+.github-stats-msg:hover { color: var(--accent-bright); }
+.github-stats-when { color: var(--muted); }
+.github-stats-meta { display: flex; flex-wrap: wrap; gap: 16px; color: var(--muted); }
+.github-stats-meta i { color: var(--accent); font-size: 0.85em; }
+.github-lang-bar{
+  display: flex;
+  height: 6px;
+  overflow: hidden;
+  margin: 12px 0 8px;
+  background: var(--border);
+}
+.github-lang-seg { height: 100%; }
+.github-lang-seg + .github-lang-seg { border-left: 1px solid var(--surface-2); }
+.github-lang-legend{
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  color: var(--text);
+  font-size: 0.75rem;
+}
+.github-lang-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+.github-lang-pct { color: var(--muted); }
+.github-stats + .github-stats { margin-top: 10px; }
+.github-stats-label{
+  color: var(--bg);
+  background: var(--accent);
+  padding: 0 6px;
+  font-size: 0.72rem;
+}
+/* "This Website" tunnel: nested copies are look-only. */
+.live-frame-body.is-self .live-frame-iframe { pointer-events: none; }
+.live-frame-end{
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-family: var(--mono);
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: var(--accent);
+  animation: live-end-blink 1s steps(1) infinite;
+}
+@keyframes live-end-blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .live-frame-end { animation: none; } }
+/* The tunnel needs room: each level spends ~110px on its header and bar. */
+.live-frame-body[data-live-self] { height: min(94vh, 1200px); }
+
+/* ---------- home facelift ---------------------------------------------- */
+/* Stats live in the hero now, as one line. */
+.hero-stats{
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0 0 10px;
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.hero-stats .stat-number{
+  display: inline;
+  font-size: 1.15rem;
+  margin: 0 4px 0 0;
+  color: var(--accent-bright);
+}
+.hero-stats-sep { color: var(--dim, var(--muted)); }
+
+/* "now building" line under the stats */
+.hero-now{
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0;
+  margin: 0 0 18px;
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  color: var(--muted);
+  max-width: 46ch;
+}
+.hero-now[hidden] { display: none; }
+.hero-now-dot{
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 6px var(--accent);
+  margin-right: 8px;
+  align-self: center;
+  animation: hero-now-pulse 2.4s ease-in-out infinite;
+}
+@keyframes hero-now-pulse { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .hero-now-dot { animation: none; } }
+.hero-now-label { white-space: pre; }
+.hero-now-project { color: var(--accent); font-weight: 600; }
+.hero-now-commit { color: var(--text); }
+.hero-now-commit:hover, .hero-now-project:hover { color: var(--accent-bright); }
+.hero-now-sep { white-space: pre; }
+
+/* social icons beside the hero buttons */
+.hero-social { display: inline-flex; align-items: center; gap: 14px; margin-left: 6px; }
+.hero-social a { color: var(--muted); font-size: 1.25rem; }
+.hero-social a:hover { color: var(--accent); }
+
+/* Featured: three cards side by side */
+.featured-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.featured-card { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+.featured-image { border-right: 0; border-bottom: 1px solid var(--border); aspect-ratio: 4 / 3; }
+.featured-image img { object-position: center 30%; }
+.featured-info { justify-content: flex-start; padding: 16px 18px 18px; }
+.featured-title { font-size: 1.02rem; }
+.featured-description { font-size: 0.84rem; line-height: 1.6; }
+@media (max-width: 900px){
+  .featured-list { grid-template-columns: 1fr; }
+}
+.featured-more{
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  margin: 14px 0 0;
+  font-family: var(--mono);
+  font-size: 0.85rem;
+}
+.featured-more a { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); }
+.featured-more a:hover { color: var(--accent); }
+.featured-more a i.fa-arrow-right { font-size: 0.75em; }
+
+/* lyrics sit under the terminal now */
+.home-lyrics { margin-top: 28px; }
+
+/* Nested copies trim their frame chrome so seven levels fit. */
+.is-nested .live-frame-bar { padding: 3px 8px; font-size: 0.66rem; gap: 8px; }
+.is-nested .live-frame-url { padding: 1px 8px; }
+
+/* End of the tunnel: the "infinite nest" error over the box. */
+.live-frame-error{
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 8px;
+  padding: 20px;
+  text-align: center;
+  font-family: var(--mono);
+  background:
+    repeating-linear-gradient(0deg, transparent 0 3px, rgba(255, 60, 60, 0.04) 3px 4px),
+    var(--bg);
+}
+.live-frame-error-code{
+  margin: 0;
+  color: var(--red, #ff5555);
+  font-size: clamp(1rem, 2.4vw, 1.5rem);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-shadow: 0 0 14px rgba(255, 85, 85, 0.45);
+}
+.live-frame-error-code::before { content: "\2716  "; }
+.live-frame-error-msg { margin: 0; color: var(--muted); font-size: 0.85rem; }
+.live-frame-error-retry{
+  margin-top: 10px;
+  font: inherit;
+  font-size: 0.78rem;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.live-frame-error-retry:hover { color: var(--accent); }
+.live-frame.is-glitching { animation: live-glitch 0.45s steps(2) 1; }
+@keyframes live-glitch{
+  0%   { transform: translate(0, 0); border-color: var(--red, #ff5555); }
+  25%  { transform: translate(-4px, 1px); }
+  50%  { transform: translate(3px, -2px); }
+  75%  { transform: translate(-2px, 2px); }
+  100% { transform: translate(0, 0); }
+}
+@media (prefers-reduced-motion: reduce) { .live-frame.is-glitching { animation: none; } }

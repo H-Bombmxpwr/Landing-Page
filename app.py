@@ -1,5 +1,9 @@
-from flask import Flask, render_template, jsonify, abort, url_for, redirect
+from flask import Flask, render_template, jsonify, abort, url_for, redirect, request, Response
 from dotenv import load_dotenv
+from werkzeug.middleware.proxy_fix import ProxyFix
+import difflib
+from pathlib import Path
+import webp_assets
 import random
 import json
 import os
@@ -17,6 +21,9 @@ from datetime import datetime
 load_dotenv()
 
 app = Flask(__name__)
+# Railway terminates TLS in front of gunicorn; trust its forwarded headers so
+# absolute URLs (canonical links, link previews, the sitemap) come out https.
+app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
 app.secret_key = os.getenv('SECRET_KEY', 'dev-secret-change-in-production')
 
 # Feature flags
@@ -273,6 +280,9 @@ def inject_feature_flags():
         'hometown_flag': HOMETOWN_FLAG,
         'visit_count': get_authoritative_visit_count(),
         'image_url': static_image_url,
+        'share_image_url': share_image_url,
+        'site_name': SITE_NAME,
+        'default_description': DEFAULT_DESCRIPTION,
         'terminal_projects': get_terminal_projects(),
         'spotify_enabled': spotify_enabled(),
     }
@@ -291,12 +301,16 @@ def static_path_to_abspath(path):
 
 
 def prefer_webp_asset(path):
+    """Serve foo.webp for foo.png/jpg, but only if it was built from the
+    image as it is now (see webp_assets); otherwise serve the original."""
     normalized = normalize_static_path(path)
     stem, ext = os.path.splitext(normalized)
-    if ext.lower() in WEBP_SOURCE_EXTENSIONS:
-        webp_path = f'{stem}.webp'
-        if os.path.exists(static_path_to_abspath(webp_path)):
-            return webp_path
+    if ext.lower() in WEBP_SOURCE_EXTENSIONS and normalized.startswith('images/'):
+        try:
+            if webp_assets.is_fresh(Path(static_path_to_abspath(normalized))):
+                return f'{stem}.webp'
+        except OSError:
+            pass
     return normalized
 
 
@@ -317,6 +331,32 @@ def static_image_url(path):
     return url_for('static', filename=prefer_webp_asset(path))
 
 
+SITE_NAME = 'Hunter Baisden'
+DEFAULT_DESCRIPTION = (
+    'Hunter Baisden, electrical and computer engineer. Personal and academic '
+    'projects: apps, bots, hardware, chess tools and assorted experiments.'
+)
+
+
+def share_image_url(path=None):
+    """Absolute URL for a link-preview image.
+
+    Prefers the original PNG/JPG over its WebP copy, since some preview
+    scrapers (LinkedIn, older Slack) still skip WebP.
+    """
+    if not path:
+        path = 'images/icon.png'
+    normalized = normalize_static_path(path)
+    stem, ext = os.path.splitext(normalized)
+    if ext.lower() == '.webp':
+        for candidate_ext in ('.png', '.jpg', '.jpeg'):
+            candidate = stem + candidate_ext
+            if os.path.exists(static_path_to_abspath(candidate)):
+                normalized = candidate
+                break
+    return url_for('static', filename=normalized, _external=True)
+
+
 def get_authoritative_visit_count():
     return _read_visit_count()
 
@@ -326,38 +366,18 @@ def load_projects():
     with open('static/data/projects.json', 'r', encoding='utf-8') as f:
         return json.load(f)
 
+CODING_START_YEAR = 2017
+
+
 def get_quick_stats():
     """Calculate quick stats for the home page"""
     from datetime import datetime
     projects = load_projects()
     all_projects = projects.get('personal', []) + projects.get('academic', [])
 
-    # Count unique technologies
-    all_tags = set()
-    for project in all_projects:
-        all_tags.update(project.get('tags', []))
-
-    # Calculate years coding (from earliest project date)
-    earliest_date = None
-    for project in all_projects:
-        date_str = project.get('date', '')
-        if date_str:
-            try:
-                year, month = date_str.split('-')
-                project_date = datetime(int(year), int(month), 1)
-                if earliest_date is None or project_date < earliest_date:
-                    earliest_date = project_date
-            except:
-                pass
-
-    years_coding = 0
-    if earliest_date:
-        years_coding = (datetime.now() - earliest_date).days // 365
-
     return {
         'projects_count': len(all_projects),
-        'tech_count': len(all_tags),
-        'years_coding': max(years_coding, 5)
+        'years_coding': datetime.now().year - CODING_START_YEAR,
     }
 
 def get_project_images(category, project_id, icon_image):
@@ -569,6 +589,84 @@ def academic_projects():
                          active_page='academic',
                          page_id='academic-projects-page')
 
+WIDE_IMAGE_RATIO = 1.5
+_image_ratio_cache = {}
+
+
+def is_wide_image(path):
+    """True when a static image is wide enough to run full-width on a project
+    page (a screenshot or video still) rather than sit beside the text."""
+    if not path or path.lower().endswith('.svg'):
+        return False
+    abspath = static_path_to_abspath(path)
+    try:
+        mtime = os.path.getmtime(abspath)
+    except OSError:
+        return False
+    cached = _image_ratio_cache.get(abspath)
+    if not cached or cached[0] != mtime:
+        try:
+            from PIL import Image
+            with Image.open(abspath) as img:
+                w, h = img.size
+            cached = (mtime, w / h if h else 1)
+        except Exception:
+            cached = (mtime, 1)
+        _image_ratio_cache[abspath] = cached
+    return cached[1] >= WIDE_IMAGE_RATIO
+
+
+_YOUTUBE_RE = re.compile(r'(?:youtube\.com/(?:watch\?(?:.*&)?v=|embed/|shorts/)|youtu\.be/)([A-Za-z0-9_-]{11})')
+
+
+def youtube_id(url):
+    match = _YOUTUBE_RE.search(url or '')
+    return match.group(1) if match else None
+
+
+_GITHUB_RE = re.compile(r'^https?://github\.com/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+?)(?:\.git)?/?$')
+
+
+def github_repo_slug(url):
+    match = _GITHUB_RE.match((url or '').strip())
+    return f'{match.group(1)}/{match.group(2)}' if match else None
+
+
+def project_github_repos(project):
+    """[{'label', 'url', 'slug'}] for a project's public repos. Most projects
+    have one (githubLink); a project with several sets githubLinks."""
+    if not project.get('hasGithub'):
+        return []
+    links = project.get('githubLinks') or (
+        [{'label': '', 'url': project['githubLink']}] if project.get('githubLink') else [])
+    repos = []
+    for link in links:
+        slug = github_repo_slug(link.get('url', ''))
+        if slug:
+            repos.append({'label': link.get('label', ''), 'url': link['url'], 'slug': slug})
+    return repos
+
+
+@app.route('/timeline')
+def timeline():
+    """Every project, newest first, grouped by year."""
+    projects = load_projects()
+    everything = (enrich_project_list(projects.get('personal', []), 'personal')
+                  + enrich_project_list(projects.get('academic', []), 'academic'))
+    dated = sorted((p for p in everything if p.get('date')),
+                   key=lambda p: p['date'], reverse=True)
+    years = []
+    for project in dated:
+        year = project['date'][:4]
+        if not years or years[-1][0] != year:
+            years.append((year, []))
+        years[-1][1].append(project)
+    return render_template('projects/timeline.html',
+                         years=years,
+                         project_count=len(dated),
+                         active_page='timeline',
+                         page_id='timeline-page')
+
 @app.route('/projects/<project_id>')
 def project_detail(project_id):
     project = get_project_by_id(project_id)
@@ -579,6 +677,9 @@ def project_detail(project_id):
 
     return render_template('projects/detail.html',
                          project=project,
+                         hero_wide=project.get('heroWide', is_wide_image(project.get('iconImagePath', ''))),
+                         video_id=youtube_id(project.get('videoLink', '')) if project.get('hasVideo') else None,
+                         github_repos=project_github_repos(project),
                          active_page=category,
                          page_id='project-detail-page')
 
@@ -665,6 +766,258 @@ def music_search():
     return jsonify({'source': 'spotify', 'results': results})
 
 
+# ============================================
+# LICHESS BOT STATUS
+# ============================================
+# Online flag + latest game for projects that set "lichessUser". Cached so a
+# busy page doesn't hit Lichess on every view, and limited to users named in
+# projects.json so this can't be used as an open proxy.
+LICHESS_CACHE_SECONDS = 120
+_lichess_cache = {}
+_lichess_lock = threading.Lock()
+
+
+def _lichess_users():
+    projects = load_projects()
+    return {
+        p['lichessUser'].lower()
+        for category in ('personal', 'academic')
+        for p in projects.get(category, [])
+        if p.get('lichessUser')
+    }
+
+
+def _lichess_get(url, accept='application/json'):
+    import urllib.request
+    req = urllib.request.Request(url, headers={
+        'Accept': accept,
+        'User-Agent': 'portfolio-site (lichess bot status)',
+    })
+    with urllib.request.urlopen(req, timeout=5) as resp:
+        return resp.read().decode('utf-8')
+
+
+def fetch_lichess_status(username):
+    user = urllib.parse.quote(username)
+    status = {'user': username, 'online': False, 'lastGame': None}
+
+    rows = json.loads(_lichess_get(f'https://lichess.org/api/users/status?ids={user}') or '[]')
+    if rows:
+        status['online'] = bool(rows[0].get('online'))
+        status['playing'] = bool(rows[0].get('playing'))
+
+    text = _lichess_get(f'https://lichess.org/api/games/user/{user}?max=1&moves=false',
+                        accept='application/x-ndjson').strip()
+    if text:
+        game = json.loads(text.splitlines()[0])
+        players = game.get('players', {})
+        side = None
+        for color in ('white', 'black'):
+            if (players.get(color, {}).get('user', {}).get('id') or '').lower() == username.lower():
+                side = color
+        other = players.get('black' if side == 'white' else 'white', {})
+        opponent = (other.get('user') or {}).get('name') or (
+            f"Stockfish level {other['aiLevel']}" if other.get('aiLevel') else 'Anonymous')
+        winner = game.get('winner')
+        if game.get('status') in ('started', 'created'):
+            result = 'playing'
+        elif not winner:
+            result = 'draw'
+        else:
+            result = 'win' if winner == side else 'loss'
+        ended_ms = game.get('lastMoveAt') or game.get('createdAt')
+        status['lastGame'] = {
+            'id': game.get('id'),
+            'url': f"https://lichess.org/{game.get('id')}",
+            'result': result,
+            'opponent': opponent,
+            'speed': game.get('speed'),
+            'endedAt': datetime.utcfromtimestamp(ended_ms / 1000).strftime('%Y-%m-%d') if ended_ms else None,
+        }
+    return status
+
+
+@app.route('/api/lichess-status/<username>')
+def lichess_status(username):
+    username = username.lower()
+    if username not in _lichess_users():
+        return jsonify({'error': 'unknown user'}), 404
+
+    now = time.time()
+    with _lichess_lock:
+        cached = _lichess_cache.get(username)
+        if cached and now - cached[0] < LICHESS_CACHE_SECONDS:
+            return jsonify(cached[1])
+    try:
+        status = fetch_lichess_status(username)
+    except Exception:
+        if cached:  # serve stale rather than nothing
+            return jsonify(cached[1])
+        return jsonify({'error': 'lichess unavailable'}), 502
+    with _lichess_lock:
+        _lichess_cache[username] = (now, status)
+    return jsonify(status)
+
+
+# ============================================
+# GITHUB REPO STATS
+# ============================================
+# Stars, forks, languages and the latest commit for repos linked from
+# projects.json. GitHub allows 60 unauthenticated requests an hour per IP and
+# each repo costs 3, so results are cached for an hour (and served stale if
+# GitHub is down or rate-limits us). Set GITHUB_TOKEN to raise the limit.
+GITHUB_CACHE_SECONDS = 3600
+_github_cache = {}
+_github_lock = threading.Lock()
+
+
+def _github_repos():
+    projects = load_projects()
+    repos = set()
+    for category in ('personal', 'academic'):
+        for p in projects.get(category, []):
+            for repo in project_github_repos(p):
+                repos.add(repo['slug'].lower())
+    return repos
+
+
+def _github_get(path):
+    import urllib.request
+    headers = {
+        'Accept': 'application/vnd.github+json',
+        'User-Agent': 'portfolio-site (repo stats)',
+        'X-GitHub-Api-Version': '2022-11-28',
+    }
+    token = os.getenv('GITHUB_TOKEN')
+    if token:
+        headers['Authorization'] = f'Bearer {token}'
+    req = urllib.request.Request(f'https://api.github.com{path}', headers=headers)
+    with urllib.request.urlopen(req, timeout=6) as resp:
+        return json.loads(resp.read().decode('utf-8'))
+
+
+def fetch_github_stats(slug):
+    repo = _github_get(f'/repos/{slug}')
+    languages = _github_get(f'/repos/{slug}/languages') or {}
+    commits = _github_get(f'/repos/{slug}/commits?per_page=1') or []
+
+    total = sum(languages.values()) or 1
+    langs = [{'name': name, 'pct': round(100 * size / total, 1)}
+             for name, size in sorted(languages.items(), key=lambda kv: -kv[1])]
+    main = [l for l in langs if l['pct'] >= 1][:5]
+    other = round(100 - sum(l['pct'] for l in main), 1)
+    langs = main + ([{'name': 'Other', 'pct': other}] if other >= 0.5 else [])
+
+    last = None
+    if commits:
+        c = commits[0]
+        last = {
+            'message': (c.get('commit', {}).get('message') or '').split('\n', 1)[0][:120],
+            'date': (c.get('commit', {}).get('committer') or {}).get('date'),
+            'url': c.get('html_url'),
+        }
+    return {
+        'repo': repo.get('full_name', slug),
+        'url': repo.get('html_url'),
+        'stars': repo.get('stargazers_count', 0),
+        'forks': repo.get('forks_count', 0),
+        'pushedAt': repo.get('pushed_at'),
+        'createdAt': repo.get('created_at'),
+        'languages': langs,
+        'lastCommit': last,
+    }
+
+
+@app.route('/api/github-stats/<owner>/<repo>')
+def github_stats(owner, repo):
+    slug = f'{owner}/{repo}'
+    key = slug.lower()
+    if key not in _github_repos():
+        return jsonify({'error': 'unknown repo'}), 404
+
+    now = time.time()
+    with _github_lock:
+        cached = _github_cache.get(key)
+        if cached and now - cached[0] < GITHUB_CACHE_SECONDS:
+            return jsonify(cached[1])
+    try:
+        stats = fetch_github_stats(slug)
+    except Exception:
+        if cached:
+            return jsonify(cached[1])
+        return jsonify({'error': 'github unavailable'}), 502
+    with _github_lock:
+        _github_cache[key] = (now, stats)
+    return jsonify(stats)
+
+
+# ============================================
+# "NOW BUILDING" (home page)
+# ============================================
+# The project whose repo was pushed most recently, with its latest commit.
+# Two GitHub calls (the owner's repos sorted by push time, then one commit),
+# cached for half an hour.
+NOW_CACHE_SECONDS = 1800
+_now_cache = {'at': 0, 'data': None}
+_now_lock = threading.Lock()
+
+
+def _project_by_repo():
+    projects = load_projects()
+    mapping = {}
+    for category in ('personal', 'academic'):
+        for p in projects.get(category, []):
+            for repo in project_github_repos(p):
+                mapping[repo['slug'].lower()] = (p, repo)
+    return mapping
+
+
+def fetch_now_building():
+    mapping = _project_by_repo()
+    owners = sorted({slug.split('/')[0] for slug in mapping})
+    candidates = []
+    for owner in owners:
+        repos = _github_get(f'/users/{urllib.parse.quote(owner)}/repos?sort=pushed&per_page=30') or []
+        candidates += [r for r in repos if r.get('full_name', '').lower() in mapping]
+    if not candidates:
+        return None
+    latest = max(candidates, key=lambda r: r.get('pushed_at') or '')
+    project, repo = mapping[latest['full_name'].lower()]
+    try:
+        commits = _github_get(f"/repos/{latest['full_name']}/commits?per_page=1") or []
+    except Exception:
+        commits = []   # still worth showing the project and push time
+    commit = commits[0] if commits else {}
+    return {
+        'projectId': project['id'],
+        'projectTitle': project.get('title', project['id']),
+        'projectUrl': url_for('project_detail', project_id=project['id']),
+        'repoLabel': repo.get('label', ''),
+        'message': (commit.get('commit', {}).get('message') or '').split('\n', 1)[0][:100],
+        'date': (commit.get('commit', {}).get('committer') or {}).get('date') or latest.get('pushed_at'),
+        'commitUrl': commit.get('html_url') or latest.get('html_url'),
+    }
+
+
+@app.route('/api/now-building')
+def now_building():
+    now = time.time()
+    with _now_lock:
+        if _now_cache['data'] and now - _now_cache['at'] < NOW_CACHE_SECONDS:
+            return jsonify(_now_cache['data'])
+    try:
+        data = fetch_now_building()
+    except Exception:
+        data = None
+    if not data:
+        if _now_cache['data']:
+            return jsonify(_now_cache['data'])
+        return jsonify({'error': 'unavailable'}), 502
+    with _now_lock:
+        _now_cache.update(at=now, data=data)
+    return jsonify(data)
+
+
 @app.route('/api/visit', methods=['POST'])
 def record_visit():
     """Record one visit. Bots are filtered by user-agent and not counted."""
@@ -726,10 +1079,77 @@ def all_lyrics():
 def all_lyrics_redirect():
     return all_lyrics()
 
+def suggest_projects(path, limit=3):
+    """Projects whose id or title looks like the last segment of a bad URL."""
+    slug = path.rstrip('/').rsplit('/', 1)[-1].lower()
+    if not slug:
+        return []
+    projects = load_projects()
+    candidates = {}
+    for category in ('personal', 'academic'):
+        for project in projects.get(category, []):
+            pid = project.get('id')
+            if not pid:
+                continue
+            title_slug = re.sub(r'[^a-z0-9]+', '-', project.get('title', '').lower()).strip('-')
+            for key in (pid.lower(), title_slug):
+                candidates[key] = project
+    matches = difflib.get_close_matches(slug, list(candidates), n=limit * 2, cutoff=0.5)
+    # Also catch partial slugs like /projects/clar.
+    matches += [key for key in candidates if len(slug) >= 3 and slug in key]
+    result, seen = [], set()
+    for key in matches:
+        project = candidates[key]
+        if project['id'] in seen:
+            continue
+        seen.add(project['id'])
+        result.append({'id': project['id'], 'title': project.get('title', project['id'])})
+        if len(result) >= limit:
+            break
+    return result
+
+
 @app.errorhandler(404)
 def page_not_found(e):
     return render_template('404.html',
+                         suggestions=suggest_projects(request.path),
                          page_id='error-page'), 404
+
+
+SITEMAP_PAGES = ('index', 'about', 'personal_projects', 'academic_projects', 'timeline', 'lab')
+
+
+@app.route('/sitemap.xml')
+def sitemap():
+    urls = [url_for(endpoint, _external=True) for endpoint in SITEMAP_PAGES]
+    projects = load_projects()
+    for category in ('personal', 'academic'):
+        for project in projects.get(category, []):
+            if project.get('id'):
+                urls.append(url_for('project_detail', project_id=project['id'], _external=True))
+    body = ['<?xml version="1.0" encoding="UTF-8"?>',
+            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
+    body += [f'  <url><loc>{u}</loc></url>' for u in urls]
+    body.append('</urlset>')
+    return Response('\n'.join(body) + '\n', mimetype='application/xml')
+
+
+@app.route('/robots.txt')
+def robots_txt():
+    lines = [
+        'User-agent: *',
+        'Disallow: /api/',
+        'Disallow: /visitors',
+        '',
+        f"Sitemap: {url_for('sitemap', _external=True)}",
+    ]
+    return Response('\n'.join(lines) + '\n', mimetype='text/plain')
+
+# Rebuild any missing or out-of-date WebP copies without holding up startup.
+# Until a copy is rebuilt the original image is served, so this is only a
+# speed-up, never a correctness requirement. AUTO_WEBP=0 turns it off.
+if os.getenv('AUTO_WEBP', '1') != '0':
+    webp_assets.sync_in_background()
 
 if __name__ == '__main__':
     port = int(os.getenv("PORT", 5000))

@@ -17,6 +17,9 @@
       if (el && typeof n === 'number') el.textContent = n.toLocaleString();
     }
 
+    // A page shown inside the live demo frame is not a new visit.
+    if (window.top !== window.self) return;
+
     try {
       if (!sessionStorage.getItem('hunterVisited')) {
         fetch('/api/visit', {

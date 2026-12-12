@@ -1,0 +1,75 @@
+/*!
+ * Font Awesome Free 6.1.1 by @fontawesome - https://fontawesome.com
+ * License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License)
+ * Copyright 2022 Fonticons, Inc.
+ *
+ * Trimmed to the icons this site uses by scripts/build_fontawesome.py.
+ * Generated file: edit the script, not this.
+ */
+
+@font-face {
+  font-family: "Font Awesome 6 Free";
+  font-style: normal;
+  font-weight: 900;
+  font-display: block;
+  src: url("fa-solid-900.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Font Awesome 6 Brands";
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url("fa-brands-400.woff2") format("woff2");
+}
+.fa, .fas, .fa-solid, .fab, .fa-brands {
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-font-smoothing: antialiased;
+  display: var(--fa-display, inline-block);
+  font-style: normal;
+  font-variant: normal;
+  line-height: 1;
+  text-rendering: auto;
+}
+.fa, .fas, .fa-solid { font-family: "Font Awesome 6 Free"; font-weight: 900; }
+.fab, .fa-brands { font-family: "Font Awesome 6 Brands"; font-weight: 400; }
+.fa-fw { text-align: center; width: 1.25em; }
+.fa-spin { animation: fa-spin 2s infinite linear; }
+@keyframes fa-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border-width: 0; }
+
+.fa-arrow-left::before { content: "\f060"; }
+.fa-arrow-right::before { content: "\f061"; }
+.fa-arrow-up-right-from-square::before { content: "\f08e"; }
+.fa-chess::before { content: "\f439"; }
+.fa-chevron-down::before { content: "\f078"; }
+.fa-chevron-left::before { content: "\f053"; }
+.fa-chevron-right::before { content: "\f054"; }
+.fa-code::before { content: "\f121"; }
+.fa-code-branch::before { content: "\f126"; }
+.fa-compress::before { content: "\f066"; }
+.fa-download::before { content: "\f019"; }
+.fa-expand::before { content: "\f065"; }
+.fa-external-link-alt::before { content: "\f35d"; }
+.fa-file-pdf::before { content: "\f1c1"; }
+.fa-flask::before { content: "\f0c3"; }
+.fa-folder::before { content: "\f07b"; }
+.fa-globe::before { content: "\f0ac"; }
+.fa-graduation-cap::before { content: "\f19d"; }
+.fa-heart::before { content: "\f004"; }
+.fa-home::before { content: "\f015"; }
+.fa-images::before { content: "\f302"; }
+.fa-link::before { content: "\f0c1"; }
+.fa-map-marker-alt::before { content: "\f3c5"; }
+.fa-mobile-alt::before { content: "\f3cd"; }
+.fa-music::before { content: "\f001"; }
+.fa-play::before { content: "\f04b"; }
+.fa-play-circle::before { content: "\f144"; }
+.fa-random::before { content: "\f074"; }
+.fa-robot::before { content: "\f544"; }
+.fa-star::before { content: "\f005"; }
+.fa-university::before { content: "\f19c"; }
+.fa-user::before { content: "\f007"; }
+.fa-video::before { content: "\f03d"; }
+.fa-github::before { content: "\f09b"; }
+.fa-linkedin::before { content: "\f08c"; }
+.fa-spotify::before { content: "\f1bc"; }

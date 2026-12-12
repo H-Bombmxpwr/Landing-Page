@@ -1,83 +1,37 @@
+"""Build WebP copies of the PNG/JPG images under static/images.
+
+The site serves foo.webp in place of foo.png only while
+static/images/webp-manifest.json says the WebP was built from foo.png's
+current contents, so a changed image can never be shadowed by an old WebP.
+The app also runs this sync in the background when it starts; run it by hand
+to commit the results:
+
+    uv run python scripts/convert_images_to_webp.py
+"""
 from __future__ import annotations
 
 import argparse
-import os
-import tempfile
+import sys
 from pathlib import Path
 
-from PIL import Image, ImageOps
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-
-SOURCE_EXTENSIONS = {'.jpg', '.jpeg', '.png'}
+import webp_assets  # noqa: E402
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(
-        description='Create WebP copies for raster images under a folder.'
-    )
-    parser.add_argument(
-        '--root',
-        default='static/images',
-        help='Root folder to scan for images. Default: static/images',
-    )
-    parser.add_argument(
-        '--quality',
-        type=int,
-        default=82,
-        help='WebP quality from 0-100. Default: 82',
-    )
-    parser.add_argument(
-        '--max-dimension',
-        type=int,
-        default=2200,
-        help='Downscale images larger than this many pixels on the longest edge. Default: 2200',
-    )
-    parser.add_argument(
-        '--force',
-        action='store_true',
-        help='Rebuild WebP files even when they are newer than the source image.',
-    )
-    parser.add_argument(
-        '--keep-larger',
-        action='store_true',
-        help='Keep a generated WebP even when it is larger than the source image.',
-    )
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument('--root', default=str(webp_assets.DEFAULT_ROOT),
+                        help='Root folder to scan. Default: static/images')
+    parser.add_argument('--quality', type=int, default=webp_assets.DEFAULT_QUALITY,
+                        help='WebP quality from 0-100. Default: 82')
+    parser.add_argument('--max-dimension', type=int, default=webp_assets.DEFAULT_MAX_DIMENSION,
+                        help='Downscale images larger than this on the longest edge. Default: 2200')
+    parser.add_argument('--force', action='store_true',
+                        help='Rebuild every WebP, even ones that are current.')
+    parser.add_argument('--keep-larger', action='store_true',
+                        help='Keep a WebP even when it is larger than its source.')
     return parser.parse_args()
-
-
-def iter_source_images(root: Path):
-    for path in root.rglob('*'):
-        if not path.is_file():
-            continue
-        if path.suffix.lower() not in SOURCE_EXTENSIONS:
-            continue
-        yield path
-
-
-def convert_image(source: Path, quality: int, max_dimension: int) -> Path:
-    destination = source.with_suffix('.webp')
-    destination.parent.mkdir(parents=True, exist_ok=True)
-
-    fd, temp_name = tempfile.mkstemp(suffix='.webp', dir=str(destination.parent))
-    os.close(fd)
-    temp_path = Path(temp_name)
-
-    with Image.open(source) as img:
-        img = ImageOps.exif_transpose(img)
-        if max(img.size) > max_dimension:
-            img.thumbnail((max_dimension, max_dimension), Image.Resampling.LANCZOS)
-
-        if img.mode not in ('RGB', 'RGBA'):
-            img = img.convert('RGBA' if 'A' in img.getbands() else 'RGB')
-
-        save_kwargs = {
-            'format': 'WEBP',
-            'quality': quality,
-            'method': 6,
-        }
-        img.save(temp_path, **save_kwargs)
-
-    return temp_path
 
 
 def main() -> int:
@@ -86,39 +40,11 @@ def main() -> int:
     if not root.exists():
         print(f'Root folder not found: {root}')
         return 1
-
-    converted = 0
-    skipped = 0
-    saved_bytes = 0
-
-    for source in iter_source_images(root):
-        destination = source.with_suffix('.webp')
-        if (
-            destination.exists()
-            and not args.force
-            and destination.stat().st_mtime >= source.stat().st_mtime
-        ):
-            skipped += 1
-            continue
-
-        temp_path = convert_image(source, args.quality, args.max_dimension)
-        source_size = source.stat().st_size
-        webp_size = temp_path.stat().st_size
-
-        if webp_size >= source_size and not args.keep_larger:
-            temp_path.unlink(missing_ok=True)
-            skipped += 1
-            continue
-
-        temp_path.replace(destination)
-        converted += 1
-        saved_bytes += source_size - destination.stat().st_size
-        print(f'{source} -> {destination} ({source_size} -> {destination.stat().st_size} bytes)')
-
-    print(
-        f'Converted: {converted} | Skipped: {skipped} | '
-        f'Net bytes saved: {saved_bytes}'
-    )
+    stats = webp_assets.sync(root, quality=args.quality, max_dimension=args.max_dimension,
+                             force=args.force, keep_larger=args.keep_larger)
+    print(f"Converted: {stats['converted']} | Current: {stats['current']} | "
+          f"Kept original (WebP larger): {stats['skipped_larger']} | "
+          f"Stale WebPs removed: {stats['removed']} | Net bytes saved: {stats['saved_bytes']}")
     return 0
 
 

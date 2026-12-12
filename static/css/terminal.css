@@ -60,10 +60,14 @@
   color: var(--text);
   background: var(--surface);
   padding: 10px 14px;
-  height: 280px;
+  height: 112px;
   overflow-y: auto;
   scroll-behavior: smooth;
+  transition: height 0.25s var(--ease, ease);
 }
+/* Compact until used: terminal.js adds .is-expanded on focus or a command. */
+.terminal.is-expanded .terminal-output { height: 280px; }
+@media (prefers-reduced-motion: reduce) { .terminal-output { transition: none; } }
 .terminal-output::-webkit-scrollbar { width: 8px; }
 .terminal-output::-webkit-scrollbar-track { background: var(--surface-2); }
 .terminal-output::-webkit-scrollbar-thumb {

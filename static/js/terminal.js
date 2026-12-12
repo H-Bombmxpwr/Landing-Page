@@ -796,8 +796,10 @@
       return;
     }
     e.preventDefault();
-    input.focus();
-    root.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    // Focus without the browser's own jump, then let expand() grow the
+    // terminal and scroll to the input once it has its final size.
+    input.focus({ preventScroll: true });
+    expand();
   });
 
   /* ---- boot -------------------------------------------------------- */
@@ -813,4 +815,68 @@
               '</span> to match this page · <span class="term-dir">cd /</span> for root', 'dim');
   }
   print('');
+
+  /* ---- compact until used ----------------------------------------- */
+  /* The terminal starts a few lines tall and grows once someone clicks
+     into it, runs a command, or the home-page demo plays. It stays grown. */
+  // Growing pushes the input line down, so once the height transition is
+  // done, bring the input back on screen if it ended up below the fold.
+  function keepInputVisible() {
+    var r = form.getBoundingClientRect();
+    if (r.bottom > window.innerHeight || r.top < 0) {
+      form.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    }
+  }
+  function expand() {
+    if (root.classList.contains('is-expanded')) { keepInputVisible(); return; }
+    root.classList.add('is-expanded');
+    var done = false;
+    var finish = function () {
+      if (done) return;
+      done = true;
+      output.removeEventListener('transitionend', finish);
+      keepInputVisible();
+    };
+    output.addEventListener('transitionend', finish);
+    setTimeout(finish, 400);   // no transition (reduced motion) or it was skipped
+  }
+  root.addEventListener('focusin', expand);
+  form.addEventListener('submit', expand);
+
+  /* ---- home-page demo ---------------------------------------------- */
+  /* The first time the terminal scrolls into view on the home page (once a
+     session), type one command into it so visitors can see it's real. It
+     never takes focus, and stops if the visitor starts typing first. */
+  (function demo() {
+    var DEMO = 'help';
+    if (window.location.pathname !== '/') return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    try { if (sessionStorage.getItem('termDemoShown')) return; } catch (e) { return; }
+    if (!('IntersectionObserver' in window)) return;
+
+    var cancelled = false;
+    input.addEventListener('keydown', function () { cancelled = true; }, { once: true });
+
+    var obs = new IntersectionObserver(function (entries) {
+      if (!entries[0].isIntersecting) return;
+      obs.disconnect();
+      try { sessionStorage.setItem('termDemoShown', '1'); } catch (e) {}
+      var i = 0;
+      setTimeout(function type() {
+        if (cancelled || mode !== 'shell') { input.value = ''; return; }
+        if (i < DEMO.length) {
+          input.value = DEMO.slice(0, ++i);
+          setTimeout(type, 70 + Math.random() * 60);
+          return;
+        }
+        setTimeout(function () {
+          if (cancelled) return;
+          input.value = '';
+          expand();
+          run(DEMO);
+        }, 350);
+      }, 500);
+    }, { threshold: 0.6 });
+    obs.observe(root);
+  })();
 })();
