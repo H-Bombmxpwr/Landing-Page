@@ -881,8 +881,23 @@ def _github_repos():
     return repos
 
 
+_github_blocked_until = 0.0
+
+
 def _github_get(path):
+    """GET from the GitHub API. Without GITHUB_TOKEN, GitHub allows 60
+    requests an hour per IP, and on a shared host (Railway) other tenants
+    can use that up; with a token it's 5,000 an hour for this app alone.
+    When rate-limited, stop calling until the limit resets and say why in
+    the logs instead of failing silently."""
     import urllib.request
+    import urllib.error
+    global _github_blocked_until
+
+    now = time.time()
+    if now < _github_blocked_until:
+        raise RuntimeError(f'github rate-limited for {int(_github_blocked_until - now)}s more')
+
     headers = {
         'Accept': 'application/vnd.github+json',
         'User-Agent': 'portfolio-site (repo stats)',
@@ -892,8 +907,25 @@ def _github_get(path):
     if token:
         headers['Authorization'] = f'Bearer {token}'
     req = urllib.request.Request(f'https://api.github.com{path}', headers=headers)
-    with urllib.request.urlopen(req, timeout=6) as resp:
-        return json.loads(resp.read().decode('utf-8'))
+    try:
+        with urllib.request.urlopen(req, timeout=6) as resp:
+            return json.loads(resp.read().decode('utf-8'))
+    except urllib.error.HTTPError as exc:
+        remaining = exc.headers.get('X-RateLimit-Remaining')
+        reset = exc.headers.get('X-RateLimit-Reset')
+        if exc.code in (403, 429) and (remaining == '0' or exc.headers.get('Retry-After')):
+            retry_after = exc.headers.get('Retry-After')
+            if retry_after and retry_after.isdigit():
+                _github_blocked_until = now + int(retry_after)
+            elif reset and reset.isdigit():
+                _github_blocked_until = float(reset)
+            else:
+                _github_blocked_until = now + 600
+            print(f'[github] rate limited ({"token" if token else "no GITHUB_TOKEN"}); '
+                  f'pausing GitHub calls for {int(_github_blocked_until - now)}s')
+        else:
+            print(f'[github] {exc.code} for {path} ({"token" if token else "no GITHUB_TOKEN"})')
+        raise
 
 
 def fetch_github_stats(slug):
