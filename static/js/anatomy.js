@@ -1163,7 +1163,7 @@ function say() {
   const last = game.moves[game.moves.length - 1] || "", before = game.moves[game.moves.length - 2] || "";
   const tail = last.includes("… ") && before.split(". ")[0] === last.split("… ")[0] ? before + " " + last.split("… ")[1] : last;
   let status;
-  if (game.over) status = game.over + (mode === "play" ? " · click the board for a rematch" : " · " + REPLAY.name);
+  if (game.over) status = game.over + (mode === "play" ? " · click the board for a rematch, or watch replay" : " · " + REPLAY.name);
   else if (mode === "demo") status = REPLAY.name + " · click to play";
   else status = (game.pos.turn === you ? "your move" : "computer thinking") + (!game.pending && inCheck(game.pos) ? " · check" : "");
   const low = mode === "play" && !game.over && game.time[you] <= lowLine() ? " · low time!" : "";
@@ -1259,6 +1259,8 @@ if (C) {
   ctl("level").addEventListener("change", () => { level = Number(ctl("level").value); api.poke(); });
   ctl("time").addEventListener("change", () => { limit = Number(ctl("time").value); newGame(mode === "play" ? you : null); });
   ctl("resign").addEventListener("click", () => { if (mode === "play" && !game.over) { game.over = "you resigned · " + (you === "w" ? "black" : "white") + " wins"; clearTimeout(aiTimer); snd.notify(); api.hold(false); api.poke(); } });
+  // back to the Rubinstein replay from any point, mid-game or after one ends
+  ctl("watch").addEventListener("click", () => newGame());
 }
 soundButton(C);
 newGame();
@@ -1271,7 +1273,14 @@ draw(0);
 return {
   start() { if (running) return; running = true; prev = 0; frame = requestAnimationFrame(tick); },
   stop() { running = false; if (frame) cancelAnimationFrame(frame); frame = 0; },
-  select(on, fromClick) { selected = on; if (!on) api.hold(false); if (on && fromClick) SFX.arm(); },
+  select(on, fromClick) {
+    selected = on;
+    if (!on) api.hold(false);
+    // coming back to this tab, the replay starts again from the opening rather
+    // than picking up wherever it was left when the cycler moved on
+    if (on && mode === "demo" && !api.still && game.moves.length) newGame();
+    if (on && fromClick) SFX.arm();
+  },
 };
 }),
 "ti84": (function (root, api) {
