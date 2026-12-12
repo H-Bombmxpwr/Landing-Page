@@ -784,7 +784,11 @@ input:focus, .select:focus, .num:focus{
   margin: 0;
   background: var(--surface-2);
   border: 1px solid var(--border-strong);
+  /* rapid clicks on the figures shouldn't select the hint / readout text */
+  -webkit-user-select: none;
+  user-select: none;
 }
+.anat input, .anat textarea { -webkit-user-select: text; user-select: text; }
 .anat .iso{
   --anatomy-paper: #0d1115; --anatomy-card: #0d1115;
   --anatomy-face: #151b1f; --anatomy-top: #161c20;
