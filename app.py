@@ -865,8 +865,9 @@ def lichess_status(username):
 # Stars, forks, languages and the latest commit for repos linked from
 # projects.json. GitHub allows 60 unauthenticated requests an hour per IP and
 # each repo costs 3, so results are cached for an hour (and served stale if
-# GitHub is down or rate-limits us). Set GITHUB_TOKEN to raise the limit.
-GITHUB_CACHE_SECONDS = 3600
+# GitHub is down or rate-limits us). With GITHUB_TOKEN set (5,000 requests an
+# hour) the caches can be much shorter, so new pushes show up within minutes.
+GITHUB_CACHE_SECONDS = 300 if os.getenv('GITHUB_TOKEN') else 3600
 _github_cache = {}
 _github_lock = threading.Lock()
 
@@ -980,6 +981,7 @@ def github_stats(owner, repo):
         return jsonify({'error': 'github unavailable'}), 502
     with _github_lock:
         _github_cache[key] = (now, stats)
+    _bump_now_building(slug, stats)
     return jsonify(stats)
 
 
@@ -988,8 +990,9 @@ def github_stats(owner, repo):
 # ============================================
 # The project whose repo was pushed most recently, with its latest commit.
 # Two GitHub calls (the owner's repos sorted by push time, then one commit),
-# cached for half an hour.
-NOW_CACHE_SECONDS = 1800
+# cached for a few minutes with GITHUB_TOKEN, half an hour without. A fresher
+# commit seen by /api/github-stats (a project page) also updates it at once.
+NOW_CACHE_SECONDS = 180 if os.getenv('GITHUB_TOKEN') else 1800
 _now_cache = {'at': 0, 'data': None}
 _now_lock = threading.Lock()
 
@@ -1029,6 +1032,32 @@ def fetch_now_building():
         'date': (commit.get('commit', {}).get('committer') or {}).get('date') or latest.get('pushed_at'),
         'commitUrl': commit.get('html_url') or latest.get('html_url'),
     }
+
+
+def _bump_now_building(slug, stats):
+    """If a project page just fetched a commit newer than the cached
+    home-page line, swap that commit in so the two never disagree."""
+    last = stats.get('lastCommit') or {}
+    date = last.get('date') or stats.get('pushedAt')
+    if not date:
+        return
+    match = _project_by_repo().get(slug.lower())
+    if not match:
+        return
+    project, repo = match
+    with _now_lock:
+        current = _now_cache['data']
+        if not current or (current.get('date') or '') >= date:
+            return
+        _now_cache.update(at=time.time(), data={
+            'projectId': project['id'],
+            'projectTitle': project.get('title', project['id']),
+            'projectUrl': url_for('project_detail', project_id=project['id']),
+            'repoLabel': repo.get('label', ''),
+            'message': (last.get('message') or '')[:100],
+            'date': date,
+            'commitUrl': last.get('url') or stats.get('url'),
+        })
 
 
 @app.route('/api/now-building')

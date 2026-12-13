@@ -117,7 +117,7 @@
         "At the same time, a YOLOv3 model running through CoreML detects objects in real time and labels each one with a bounding box and confidence score.",
         "Written in Swift with ARKit and CoreML, plus Python. Needs a LiDAR-equipped iPhone or iPad Pro."
       ],
-      "iconImage": "lense.png",
+      "iconImage": "icon.png",
       "tags": [
         "Swift",
         "Python",
