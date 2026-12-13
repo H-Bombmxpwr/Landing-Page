@@ -1,5 +1,4 @@
-{# Interactive terminal portrait. Three modes (ascii bust / schematic /
-   id card) that auto-cycle; static/js/portrait.js takes over the
+{# Interactive terminal portrait. Two modes (ascii bust / id card) that auto-cycle; static/js/portrait.js takes over the
    stage on load. The <pre> below is the no-JS fallback and the first paint. #}
 <figure class="portrait" data-portrait>
     <figcaption class="portrait-bar">
@@ -34,15 +33,13 @@
       =::::::::::::::::     ::::::::::::::::=
       =::::::::::::::::     ::::::::::::::::=
       =:::::::::::::::       :::::::::::::::=</pre>
-        <div class="portrait-hotspots" data-portrait-hotspots hidden></div>
     </div>
 
     <p class="portrait-status" data-portrait-status>&gt; hover to look around, click to grin</p>
 
     <div class="portrait-tabs" role="tablist" aria-label="Portrait mode">
         <button type="button" class="portrait-tab" role="tab" data-portrait-tab="0" aria-selected="true">ascii</button>
-        <button type="button" class="portrait-tab" role="tab" data-portrait-tab="1" aria-selected="false">sch</button>
-        <button type="button" class="portrait-tab" role="tab" data-portrait-tab="2" aria-selected="false">id</button>
+        <button type="button" class="portrait-tab" role="tab" data-portrait-tab="1" aria-selected="false">id</button>
         <span class="portrait-progress" data-portrait-progress aria-hidden="true"></span>
     </div>
 </figure>

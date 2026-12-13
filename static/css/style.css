@@ -744,23 +744,6 @@ input:focus, .select:focus, .num:focus{
   color: var(--accent-bright);
   text-shadow: 0 0 6px var(--accent-glow);
 }
-/* mode switching toggles [hidden]; author styles here would otherwise beat the
-   UA display:none, so make it explicit */
-.portrait [hidden] { display: none !important; }
-.portrait-hotspots { position: absolute; inset: 0; }
-.portrait-hotspot{
-  position: absolute;
-  padding: 0;
-  background: transparent;
-  border: 1px solid transparent;
-  cursor: help;
-}
-.portrait-hotspot:hover,
-.portrait-hotspot:focus-visible{
-  border-color: var(--accent);
-  background: var(--accent-glow);
-  outline: none;
-}
 .portrait-status{
   margin: 0;
   padding: 7px 10px;
@@ -2544,6 +2527,7 @@ html.lab-locked .container { z-index: 1001; }
 .page-title .brand-icon { height: 0.95em; }
 .section-nav-link .brand-icon { height: 1.05em; margin-right: 0.15em; }
 .group-title .brand-icon { height: 1.1em; }
+.detail-section h3 .brand-icon { height: 1.15em; }
 .quick-link-icon .brand-icon { height: 1.35rem; }
 .group-title-link{
   display: inline-flex;

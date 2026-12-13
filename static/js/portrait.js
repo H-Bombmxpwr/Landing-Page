@@ -1,11 +1,10 @@
 /* Interactive terminal portrait.
  *
  * Replaces the old static headshot. Renders into any [data-portrait] shell
- * (see templates/partials/portrait.html) and cycles three modes:
+ * (see templates/partials/portrait.html) and cycles two modes:
  *
  *   0 ascii   character-grid bust; pupils track the cursor, blinks, glitches
- *   1 sch     animated schematic "self-portrait"; hover a block for its datasheet
- *   2 id      booting `whoami --verbose` card with a live DC clock
+ *   1 id      booting `whoami --verbose` card with a live DC clock
  *
  * Text modes paint two stacked <pre> layers (dim structure / lit features) so
  * we get two-tone phosphor without a span per cell. Everything inherits the
@@ -21,12 +20,10 @@
 
   /* Named so reordering the modes stays a one-line change. */
   var M_ASCII = 0;
-  var M_SCH = 1;
-  var M_ID = 2;
+  var M_ID = 1;
 
   var MODES = [
     { file: 'img/portrait.ascii', status: '> hover to look around, click to grin' },
-    { file: 'hunter.sch', status: '> hover a block for its datasheet' },
     { file: 'hunter@local — id', status: '> whoami --verbose' }
   ];
 
@@ -202,109 +199,7 @@
     }
   }
 
-  /* ---------- mode 2: schematic ------------------------------------------ */
-
-  var SCHEMATIC = [
-    '',
-    '  VCC o---+----------+----------+----------+',
-    '          |          |          |          |',
-    '       +--+--+    +--+--+    +--+--+    +--+--+',
-    '       |UIUC |    | JHU |    | DJ  |    |CHESS|',
-    '       | EE  |    | ECE |    |128  |    |2000 |',
-    '       +--+--+    +--+--+    +--+--+    +--+--+',
-    '          |          |          |          |',
-    '  BUS ----+----------+----------+----------+---+',
-    '                                               |',
-    '       +-------------+       +------------+    |',
-    '  IN >-|     CPU     |------>|   BUILD    |->--+',
-    '       |   3.6 GHz   |       |   v1.4.2   |',
-    '       +------+------+       +-----+------+',
-    '              |                    |',
-    '            ==+==                +-+-+',
-    '            100uF                |ICE|',
-    '              |                  +-+-+',
-    '             GND                   |',
-    '                                  GND',
-    '',
-    '      hunter.sch    rev K    do not scale'
-  ];
-
-  /* [col, row, width, height, datasheet line] */
-  var SCH_PARTS = [
-    [7, 3, 7, 4, 'U1 UIUC · bs electrical engineering, urbana-champaign'],
-    [18, 3, 7, 4, 'U2 JHU · ms electrical & computer engineering'],
-    [29, 3, 7, 4, 'OSC1 DJ · free-running, 128 bpm nominal'],
-    [40, 3, 7, 4, 'ALU1 CHESS · lichess @h-bombmxpwr, mixed results'],
-    [7, 10, 15, 4, 'U4 CPU · 3.6 GHz, no heatsink'],
-    [29, 10, 14, 4, 'U3 BUILD · ships projects, experiments, useless junk'],
-    [12, 15, 5, 4, 'C1 100uF · decoupling, smooths out the bad days'],
-    [33, 15, 5, 4, 'L1 ICE · hockey, softball hot corner, disc golf']
-  ];
-
-  /* Polylines the current pulses run along, in grid coordinates. */
-  var SCH_TRACKS = [
-    [[6, 1], [43, 1]],
-    [[6, 8], [47, 8]],
-    [[6, 11], [43, 11], [47, 11], [47, 8]],
-    [[10, 6], [10, 8]],
-    [[21, 6], [21, 8]],
-    [[32, 6], [32, 8]],
-    [[43, 6], [43, 8]],
-    /* these two stop at the part they feed, so no pulse ever lands on the
-     * 100uF / ICE / GND labels below them */
-    [[14, 13], [14, 15]],
-    [[35, 13], [35, 15]]
-  ];
-
-  function renderSchematic(t) {
-    var dim = makeGrid();
-    var lit = makeGrid();
-    for (var yi = 0; yi < ROWS; yi++) {
-      var line = SCHEMATIC[yi] || '';
-      for (var xi = 0; xi < line.length && xi < COLS; xi++) {
-        var ch = line.charAt(xi);
-        if (ch === ' ') continue;
-        /* labels read bright, wiring reads dim */
-        if (/[A-Za-z0-9~]/.test(ch)) lit[yi][xi] = ch;
-        else dim[yi][xi] = ch;
-      }
-    }
-    SCH_TRACKS.forEach(function (track, ti) {
-      for (var p = 0; p < 2; p++) {
-        var u = (t * 0.00022 + ti * 0.13 + p / 2) % 1;
-        var pt = alongPath(track, u);
-        put(lit, pt[0], pt[1], '*');
-      }
-    });
-    return { dim: join(dim), lit: join(lit) };
-  }
-
-  function alongPath(points, u) {
-    var lengths = [];
-    var total = 0;
-    var i;
-    for (i = 1; i < points.length; i++) {
-      var seg = Math.abs(points[i][0] - points[i - 1][0]) +
-                Math.abs(points[i][1] - points[i - 1][1]);
-      lengths.push(seg);
-      total += seg;
-    }
-    if (!total) return points[0];
-    var target = u * total;
-    for (i = 0; i < lengths.length; i++) {
-      if (target <= lengths[i] || i === lengths.length - 1) {
-        var f = lengths[i] ? target / lengths[i] : 0;
-        return [
-          points[i][0] + (points[i + 1][0] - points[i][0]) * f,
-          points[i][1] + (points[i + 1][1] - points[i][1]) * f
-        ];
-      }
-      target -= lengths[i];
-    }
-    return points[0];
-  }
-
-  /* ---------- mode 3: id card -------------------------------------------- */
+  /* ---------- mode 1: id card -------------------------------------------- */
 
   var ID_BUST = [
     '   ########   ',
@@ -400,7 +295,6 @@
     this.stage = root.querySelector('[data-portrait-stage]');
     this.dim = root.querySelector('[data-portrait-dim]');
     this.lit = root.querySelector('[data-portrait-lit]');
-    this.hotspots = root.querySelector('[data-portrait-hotspots]');
     this.fileLabel = root.querySelector('[data-portrait-file]');
     this.statusEl = root.querySelector('[data-portrait-status]');
     this.progress = root.querySelector('[data-portrait-progress]');
@@ -496,8 +390,6 @@
       el.style.fontSize = size.toFixed(3) + 'px';
       el.style.lineHeight = cellH.toFixed(3) + 'px';
     });
-
-    this.layoutHotspots();
   };
 
   /* How wide one character is, in ems, for whichever mono font actually loaded. */
@@ -516,37 +408,6 @@
     return cachedAdvance;
   }
 
-  Portrait.prototype.buildHotspots = function () {
-    if (this.hotspots.childNodes.length) return;
-    var self = this;
-    SCH_PARTS.forEach(function (part) {
-      var btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'portrait-hotspot';
-      btn.setAttribute('aria-label', part[4]);
-      function show() { self.setStatus('> ' + part[4]); }
-      function clear() { self.setStatus(MODES[self.mode].status); }
-      btn.addEventListener('pointerenter', show);
-      btn.addEventListener('focus', show);
-      btn.addEventListener('pointerleave', clear);
-      btn.addEventListener('blur', clear);
-      self.hotspots.appendChild(btn);
-    });
-    this.layoutHotspots();
-  };
-
-  Portrait.prototype.layoutHotspots = function () {
-    var kids = this.hotspots ? this.hotspots.children : null;
-    if (!kids || !kids.length) return;
-    for (var i = 0; i < kids.length; i++) {
-      var part = SCH_PARTS[i];
-      kids[i].style.left = (part[0] / COLS * 100) + '%';
-      kids[i].style.top = (part[1] / ROWS * 100) + '%';
-      kids[i].style.width = (part[2] / COLS * 100) + '%';
-      kids[i].style.height = (part[3] / ROWS * 100) + '%';
-    }
-  };
-
   Portrait.prototype.setStatus = function (text) {
     if (this.statusEl && this.statusEl.textContent !== text) {
       this.statusEl.textContent = text;
@@ -555,7 +416,6 @@
 
   function ariaFor(mode) {
     if (mode === M_ASCII) return 'ASCII art portrait of Hunter wearing headphones';
-    if (mode === M_SCH) return 'Schematic self-portrait wiring together education, DJing, chess and sports';
     return 'Terminal ID card for Hunter Baisden';
   }
 
@@ -570,9 +430,6 @@
       tab.setAttribute('aria-selected', i === self.mode ? 'true' : 'false');
     });
 
-    this.hotspots.hidden = this.mode !== M_SCH;
-
-    if (this.mode === M_SCH) this.buildHotspots();
     if (this.mode === M_ASCII && !reduceMotion) this.glitch = manual ? 1 : 0.6;
 
     var label = ariaFor(this.mode);
@@ -616,8 +473,6 @@
       this.glitch = Math.max(0, this.glitch - dt / 320);
       out = renderFace(this.ar, this.gaze, this.blink, this.smile,
                        reduceMotion ? 0 : this.glitch);
-    } else if (this.mode === M_SCH) {
-      out = renderSchematic(reduceMotion ? 3000 : t);
     } else {
       out = renderIdCard(elapsed, this.started);
     }
