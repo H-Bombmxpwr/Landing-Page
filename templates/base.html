@@ -28,11 +28,14 @@
     <meta name="twitter:description" content="{{ _description }}">
     <meta name="twitter:image" content="{{ share_image_url(og_image | default(none)) }}">
     <script>
-    /* Apply saved phosphor theme before paint to avoid a color flash. */
+    /* Apply saved phosphor theme before paint to avoid a color flash.
+       PHOSPHOR_THEMES is the one list of themes; the footer slider, the `t`
+       shortcut and the terminal's `theme` command all read it. */
+    window.PHOSPHOR_THEMES = ['green', 'amber', 'cyan', 'white'];
     (function(){
         try {
             var saved = localStorage.getItem('phosphorTheme');
-            if (saved !== 'green' && saved !== 'amber') saved = 'amber';
+            if (window.PHOSPHOR_THEMES.indexOf(saved) < 0) saved = 'amber';
             document.documentElement.setAttribute('data-theme', saved);
         } catch (e) {
             document.documentElement.setAttribute('data-theme', 'amber');
@@ -52,6 +55,7 @@ hunter@local 5.15.0
 0.42 0.31 0.28
 <span class="bg-prompt">$</span> status
 ready_</aside>
+    <canvas class="circuit-bg" aria-hidden="true"></canvas>
     <div class="scanlines" aria-hidden="true"></div>
 
     <div class="container">
@@ -104,6 +108,8 @@ ready_</aside>
             <div class="phosphor-toggle" role="group" aria-label="Phosphor color theme">
                 <button type="button" class="theme-opt" data-theme="green" aria-pressed="false">green</button>
                 <button type="button" class="theme-opt" data-theme="amber" aria-pressed="false">amber</button>
+                <button type="button" class="theme-opt" data-theme="cyan" aria-pressed="false">cyan</button>
+                <button type="button" class="theme-opt" data-theme="white" aria-pressed="false">white</button>
             </div>
         </footer>
     </div>
@@ -112,6 +118,7 @@ ready_</aside>
     <script>window.SITE_LOCATION = {{ {'city': location_city, 'hometown': hometown_city} | tojson }};</script>
     <script src="{{ url_for('static', filename='js/site.js') }}"></script>
     <script src="{{ url_for('static', filename='js/effects.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/circuit-bg.js') }}" defer></script>
     <script src="{{ url_for('static', filename='js/shortcuts.js') }}" defer></script>
     <script src="{{ url_for('static', filename='js/portrait.js') }}"></script>
     <script src="{{ url_for('static', filename='js/lyrics-footer.js') }}"></script>

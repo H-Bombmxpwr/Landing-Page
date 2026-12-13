@@ -70,7 +70,7 @@
     try {
       current = localStorage.getItem('phosphorTheme');
     } catch (e) { current = null; }
-    if (current !== 'green' && current !== 'amber') current = 'amber';
+    if ((window.PHOSPHOR_THEMES || []).indexOf(current) < 0) current = 'amber';
 
     var buttons = document.querySelectorAll('.phosphor-toggle .theme-opt');
     if (!buttons.length) return;

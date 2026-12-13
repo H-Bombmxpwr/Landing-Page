@@ -315,11 +315,11 @@
       "title": "This Website!",
       "shortDescription": "Flask portfolio with a brutalist-terminal look and a working in-page shell you can navigate with.",
       "description": [
-        "The site you're on: Flask and vanilla JS with no framework and no build step, in a brutalist terminal style with a green/amber phosphor toggle.",
+        "The site you're on: Flask and vanilla JS with no framework and no build step, in a brutalist terminal style with a four-color phosphor toggle (green, amber, cyan, white) and an animated circuit-board background.",
         "Its main feature is the pseudo-terminal in the footer, which treats the site as a filesystem: ls, cd and open to get around, and doom to play a small Doom clone.",
         "It also has a visitor map, a lyric rotator and project galleries. Launch the live demo below to watch it open inside itself."
       ],
-      "iconImage": "images.jpg",
+      "iconImage": "site-home.png",
       "tags": [
         "Python",
         "Flask",

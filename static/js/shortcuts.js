@@ -2,7 +2,7 @@
  *
  *   g h  home          g p  personal      g a  academic
  *   g t  timeline      g l  lab           g b  about
- *   t    switch green / amber
+ *   t    cycle phosphor color (green / amber / cyan / white)
  *   ?    show this list            esc  close it
  *
  * Shortcuts only fire when nothing that takes keys has focus: not in a text
@@ -28,7 +28,7 @@
     ['g t', 'project timeline'],
     ['g l', 'lab'],
     ['g b', 'about'],
-    ['t', 'switch green / amber'],
+    ['t', 'cycle phosphor color'],
     ['?', 'this list'],
     ['esc', 'close']
   ];
@@ -105,8 +105,9 @@
   }
 
   function toggleTheme() {
-    var current = document.documentElement.getAttribute('data-theme') === 'green' ? 'green' : 'amber';
-    var next = current === 'green' ? 'amber' : 'green';
+    var themes = window.PHOSPHOR_THEMES || ['green', 'amber'];
+    var i = themes.indexOf(document.documentElement.getAttribute('data-theme'));
+    var next = themes[(i + 1) % themes.length];
     var btn = document.querySelector('.phosphor-toggle .theme-opt[data-theme="' + next + '"]');
     if (btn) {
       btn.click();

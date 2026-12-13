@@ -291,7 +291,7 @@
       ['ssh <game>',          'play a lab game fullscreen (ls in lab/ to list)'],
       ['ssh [live|github|video|download]', 'open a project link (only inside a project dir)'],
       ['doom',                'launch DOOM (jsdoom embed) in the terminal'],
-      ['theme <green|amber>', 'switch phosphor color'],
+      ['theme <green|amber|cyan|white>', 'switch phosphor color'],
       ['whoami',              'short bio'],
       ['echo <text>',         'echo back'],
       ['date',                'current date / time'],
@@ -454,8 +454,9 @@
 
   COMMANDS.theme = function (args) {
     var t = (args[0] || '').toLowerCase();
-    if (t !== 'green' && t !== 'amber') {
-      print('theme: usage: theme <green|amber>', 'err');
+    var themes = window.PHOSPHOR_THEMES || ['green', 'amber'];
+    if (themes.indexOf(t) < 0) {
+      print('theme: usage: theme <' + themes.join('|') + '>', 'err');
       return;
     }
     document.documentElement.setAttribute('data-theme', t);
@@ -665,7 +666,7 @@
       };
     }
     if (cmd === 'theme') {
-      var themePool = ['green', 'amber'];
+      var themePool = window.PHOSPHOR_THEMES || ['green', 'amber'];
       return {
         prefix: token,
         matches: themePool.filter(function (p) { return p.indexOf(token) === 0; }),

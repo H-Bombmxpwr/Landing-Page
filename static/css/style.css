@@ -78,6 +78,32 @@
   --border:        #2a2418;
   --border-strong: #3e3322;
 }
+:root[data-theme="cyan"]{
+  --accent:        #5ce1e6;
+  --accent-bright: #a8f4f6;
+  --accent-dim:    #0f3a3d;
+  --accent-glow:   rgba(92, 225, 230, 0.18);
+  --bg-tint:       rgba(92, 225, 230, 0.045);
+  --border:        #15282b;
+  --border-strong: #213c40;
+  --text:          #d4e3e4;
+  --text-strong:   #eefbfb;
+  --muted:         #93abad;
+}
+/* Paper-white phosphor: the accent is near-white, so the shared greenish
+   text tones go neutral to match. */
+:root[data-theme="white"]{
+  --accent:        #e8eef2;
+  --accent-bright: #ffffff;
+  --accent-dim:    #3a4046;
+  --accent-glow:   rgba(232, 238, 242, 0.14);
+  --bg-tint:       rgba(232, 238, 242, 0.035);
+  --border:        #23272b;
+  --border-strong: #353b41;
+  --text:          #c9cfd3;
+  --text-strong:   #f6f8f9;
+  --muted:         #949ca2;
+}
 
 /* ---------- 2. reset + base ---------------------------------------------- */
 *, *::before, *::after { box-sizing: border-box; }
@@ -127,7 +153,18 @@ h1, h2, h3, h4, h5, h6 {
 
 p { margin: 0 0 1em; }
 
-/* ---------- 3. scanline overlay ------------------------------------------ */
+/* ---------- 3. circuit background + scanline overlay ---------------------- */
+/* PCB traces drawn by js/circuit-bg.js, between the body background and
+   the scanlines. */
+.circuit-bg{
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 0;
+  pointer-events: none;
+}
+
 .scanlines{
   position: fixed;
   inset: 0;
@@ -2361,6 +2398,18 @@ html.lab-locked .container { z-index: 1001; }
   content: "●";
   margin-right: 5px;
   color: #ffb000;
+  font-size: 0.6rem;
+}
+.phosphor-toggle .theme-opt[data-theme="cyan"]::before{
+  content: "●";
+  margin-right: 5px;
+  color: #5ce1e6;
+  font-size: 0.6rem;
+}
+.phosphor-toggle .theme-opt[data-theme="white"]::before{
+  content: "●";
+  margin-right: 5px;
+  color: #e8eef2;
   font-size: 0.6rem;
 }
 .phosphor-toggle .theme-opt[aria-pressed="true"]::before{
