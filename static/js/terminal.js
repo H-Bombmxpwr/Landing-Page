@@ -630,6 +630,8 @@
       body.append('name', draft.name);
       body.append('email', draft.email);
       body.append('message', draft.message);
+      var tokenMeta = document.querySelector('meta[name="contact-token"]');
+      body.append('token', tokenMeta ? tokenMeta.content : '');
       print('sending ...', 'dim');
       mode = 'game';            // hold input until the server answers
       fetch('/contact', { method: 'POST', body: body, headers: { Accept: 'application/json' } })

@@ -25,6 +25,9 @@ app = Flask(__name__)
 # absolute URLs (canonical links, link previews, the sitemap) come out https.
 app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
 app.secret_key = os.getenv('SECRET_KEY', 'dev-secret-change-in-production')
+if not os.getenv('SECRET_KEY'):
+    # The contact form's anti-spam tokens are signed with this key.
+    app.logger.warning('SECRET_KEY is not set; using an insecure development default')
 
 # Feature flags
 SHOW_RESUME = False
@@ -376,6 +379,7 @@ def inject_feature_flags():
         'default_description': DEFAULT_DESCRIPTION,
         'terminal_projects': get_terminal_projects(),
         'lab_sim_ids': [s['id'] for s in lab_sims()],
+        'contact_token': contact_token,
         'spotify_enabled': spotify_enabled(),
     }
 
@@ -1217,29 +1221,114 @@ def reset_visitors():
 #                   the email address the Resend account was created with.
 # ============================================
 _EMAIL_RE = re.compile(r'^[^@\s<>"]+@[^@\s<>"]+\.[^@\s<>"]+$')
-_contact_hits = {}                 # ip -> recent send timestamps
+_URL_RE = re.compile(r'https?://|www\.', re.IGNORECASE)
 _contact_lock = threading.Lock()
-CONTACT_LIMIT = 3                  # messages per IP ...
-CONTACT_WINDOW = 15 * 60           # ... per 15 minutes
+_contact_db_ready = False
+
+# Spam limits. Every message that reaches the inbox counts against all of
+# them, and they are stored in SQLite (DATA_DIR), so a restart or deploy
+# doesn't reset them.
+CONTACT_PER_IP = [(3, 15 * 60), (6, 24 * 3600)]      # (messages, seconds) per sender
+CONTACT_GLOBAL = [(10, 3600), (30, 24 * 3600)]       # (messages, seconds) for everyone together
+CONTACT_MIN_SECONDS = 3            # a form sent sooner than this after loading is a bot
+CONTACT_MAX_AGE = 24 * 3600        # a form token older than this is refused
+CONTACT_MAX_LINKS = 3              # more links than this is almost always spam
+CONTACT_MAX_BYTES = 20_000         # request body cap; the fields are capped lower anyway
 
 
 def _client_ip():
-    forwarded = request.headers.get('X-Forwarded-For', '')
-    return forwarded.split(',')[0].strip() or request.remote_addr or 'unknown'
+    """The visitor's IP, as reported by the proxy in front of the app.
+
+    The first X-Forwarded-For entry is whatever the client sent, so it can't
+    be trusted. Railway's edge sets X-Real-IP itself; failing that, the last
+    X-Forwarded-For entry is the one our own proxy appended."""
+    real = request.headers.get('X-Real-IP', '').strip()
+    if real:
+        return real
+    forwarded = [p.strip() for p in request.headers.get('X-Forwarded-For', '').split(',') if p.strip()]
+    if forwarded:
+        return forwarded[-1]
+    return request.remote_addr or 'unknown'
 
 
-def _contact_allowed(ip):
+def _contact_serializer():
+    from itsdangerous import URLSafeTimedSerializer
+    return URLSafeTimedSerializer(app.secret_key, salt='contact-form')
+
+
+def contact_token():
+    """A signed token stamped with when the form was rendered. The contact
+    endpoint refuses messages without one, sent too fast, or too old."""
+    return _contact_serializer().dumps(int(time.time()))
+
+
+def _contact_token_ok(token):
+    from itsdangerous import BadSignature
+    if not token:
+        return False
+    try:
+        issued = _contact_serializer().loads(token, max_age=CONTACT_MAX_AGE)
+    except (BadSignature, ValueError, TypeError):
+        return False
+    return time.time() - int(issued) >= CONTACT_MIN_SECONDS
+
+
+def _same_origin():
+    """Browsers send Origin on every cross-site POST. Refuse other sites'
+    pages from posting here on their visitors' behalf."""
+    origin = request.headers.get('Origin')
+    if not origin:
+        return True                # not a browser; the token still applies
+    return urllib.parse.urlsplit(origin).netloc == request.host
+
+
+def _hash(value):
+    return hashlib.sha256((app.secret_key + '|' + value).encode('utf-8')).hexdigest()[:32]
+
+
+def _ensure_contact_db(conn):
+    global _contact_db_ready
+    if _contact_db_ready:
+        return
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS contact_log (
+            ts REAL NOT NULL,
+            ip_hash TEXT NOT NULL,
+            digest TEXT NOT NULL
+        )
+    """)
+    conn.execute("CREATE INDEX IF NOT EXISTS contact_log_ts ON contact_log (ts)")
+    conn.commit()
+    _contact_db_ready = True
+
+
+def _contact_check_and_record(ip, digest):
+    """Returns 'ok', 'duplicate', 'ip' (this sender is over a limit) or
+    'global' (the inbox as a whole is). Records the message when 'ok'.
+    Only hashes are stored, never the IP or the message itself."""
     now = time.time()
-    with _contact_lock:
-        for key in [k for k, v in _contact_hits.items() if not v or now - v[-1] > CONTACT_WINDOW]:
-            del _contact_hits[key]
-        recent = [t for t in _contact_hits.get(ip, []) if now - t < CONTACT_WINDOW]
-        if len(recent) >= CONTACT_LIMIT:
-            _contact_hits[ip] = recent
-            return False
-        recent.append(now)
-        _contact_hits[ip] = recent
-        return True
+    ip_hash = _hash(ip)
+    longest = max(w for _, w in CONTACT_PER_IP + CONTACT_GLOBAL)
+    with _contact_lock, _visitor_db() as conn:
+        _ensure_contact_db(conn)
+        conn.execute("DELETE FROM contact_log WHERE ts < ?", (now - longest,))
+        if conn.execute("SELECT 1 FROM contact_log WHERE digest = ? LIMIT 1", (digest,)).fetchone():
+            conn.commit()
+            return 'duplicate'
+        for limit, window in CONTACT_PER_IP:
+            n = conn.execute("SELECT COUNT(*) FROM contact_log WHERE ip_hash = ? AND ts > ?",
+                             (ip_hash, now - window)).fetchone()[0]
+            if n >= limit:
+                conn.commit()
+                return 'ip'
+        for limit, window in CONTACT_GLOBAL:
+            n = conn.execute("SELECT COUNT(*) FROM contact_log WHERE ts > ?", (now - window,)).fetchone()[0]
+            if n >= limit:
+                conn.commit()
+                return 'global'
+        conn.execute("INSERT INTO contact_log (ts, ip_hash, digest) VALUES (?, ?, ?)", (now, ip_hash, digest))
+        conn.commit()
+        return 'ok'
 
 
 def _send_contact_email(name, email, message):
@@ -1286,9 +1375,18 @@ def contact():
             return jsonify(body), code
         return redirect(url_for('about', contact=status) + '#contact')
 
-    # Bots fill in the hidden "website" field; pretend it worked.
+    # Oversized bodies are refused before Flask parses them.
+    if (request.content_length or 0) > CONTACT_MAX_BYTES:
+        return reply('invalid', 'That message is too long.', 413)
+    if not _same_origin():
+        return reply('error', 'Messages can only be sent from this site.', 403)
+
+    # Bots fill in the hidden "website" field. Pretend it worked, so they
+    # don't learn to skip it.
     if request.form.get('website'):
         return reply('sent')
+    if not _contact_token_ok(request.form.get('token')):
+        return reply('expired', 'That form expired or was sent too quickly. Reload the page and try again.', 400)
 
     name = ' '.join(request.form.get('name', '').split())[:100]
     email = request.form.get('email', '').strip()[:200]
@@ -1298,8 +1396,20 @@ def contact():
     if not os.getenv('RESEND_API_KEY') or not os.getenv('CONTACT_EMAIL'):
         app.logger.warning('Contact form used but RESEND_API_KEY / CONTACT_EMAIL are not set')
         return reply('error', 'The contact form is not set up yet. Try LinkedIn instead.', 503)
-    if not _contact_allowed(_client_ip()):
-        return reply('limited', 'Too many messages. Try again in a few minutes.', 429)
+
+    # Link-stuffed messages are spam; drop them quietly.
+    if len(_URL_RE.findall(message)) > CONTACT_MAX_LINKS:
+        app.logger.info('Contact message dropped: too many links')
+        return reply('sent')
+
+    verdict = _contact_check_and_record(_client_ip(), _hash(email.lower() + '\n' + message))
+    if verdict == 'duplicate':
+        return reply('sent')      # already delivered once; don't send it again
+    if verdict == 'ip':
+        return reply('limited', 'Too many messages. Try again later.', 429)
+    if verdict == 'global':
+        app.logger.warning('Contact form hit its global limit')
+        return reply('limited', 'The inbox is taking a break. Try again later, or use LinkedIn.', 429)
     if not _send_contact_email(name, email, message):
         return reply('error', 'Something went wrong sending that. Try again later.', 502)
     return reply('sent')
@@ -1398,6 +1508,13 @@ def sitemap():
     body += [f'  <url><loc>{u}</loc></url>' for u in urls]
     body.append('</urlset>')
     return Response('\n'.join(body) + '\n', mimetype='application/xml')
+
+
+@app.route('/favicon.ico')
+def favicon():
+    # Browsers and Google ask for /favicon.ico at the root no matter what the
+    # page links to.
+    return app.send_static_file('favicon.ico')
 
 
 @app.route('/robots.txt')

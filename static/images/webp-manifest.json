@@ -1,4 +1,5 @@
 {
+  "apple-touch-icon.png": "ecc5614575b7ed6f2e37cca252e43f53f047133f",
   "baltimore/boh.jpg": "305a1e532893050a5c70ed302ccb49efdeeacbf3",
   "baltimore/camden.jpg": "6cf96a2822119b60ab9c151abafff702c55fa7bf",
   "baltimore/canton_gate.jpg": "5007694eee3beafd39bcfa3d1add2bf3136bc350",
@@ -47,7 +48,7 @@
   "flags/baltimore_flag.png": "7038edff16f0af55aada6b90d9767b6e0797897f",
   "flags/chicago_flag.png": "larger:4535818fe36dcdd243c7ed525cec9d9b3b195467",
   "flags/dc_flag.png": "larger:2d23aaf85e668149301c2a8523dd6102c9a49b5e",
-  "icon.png": "47b9da777855a97e8af2b85d689245b913bc9115",
+  "icon.png": "7a614cc8237a15e3170d8e1d6ba2faedd85f8c12",
   "icon2.png": "edf3559713e64e22d92fa7f13b1cb13265e0a5e3",
   "lichess_icon.png": "43887248afb0467e0204eb1332088a9f15cc160b",
   "moodle.png": "4dfca363346e0d16ad26fc7dfefbf2e784b76842",
@@ -101,7 +102,6 @@
   "projects/personal/peyton/peyton.png": "a105e887ecc19d87eb99e11c41696c488db378cc",
   "projects/personal/peyton/shows.png": "98d2b6d0a2479e12b06416cf63d0649c104d5448",
   "projects/personal/portfolio-website/home.png": "69cb0beabc884c9d85891870c9fe9be949aa7bed",
-  "projects/personal/portfolio-website/images.jpg": "42aba2f7a35e40b48696016b0fd1ca3674f33805",
   "projects/personal/portfolio-website/site-about.png": "a85ab88fc321d9485cdd15b07eaad84772f612b6",
   "projects/personal/portfolio-website/site-home.png": "7fa58f1782eaa22cd5c2a822e9ee3e619cd4da40",
   "projects/personal/portfolio-website/site-lab.png": "242e1def36e59ae86948a8bc289d941e5df605d5",

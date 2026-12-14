@@ -3,7 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="icon" href="{{ url_for('static', filename='images/icon.png') }}" type="image/png">
+    {# Icons come from static/images/favicon.svg; scripts/build_icons.mjs renders the rest. #}
+    <link rel="icon" href="/favicon.ico" sizes="48x48">
+    <link rel="icon" href="{{ url_for('static', filename='images/favicon.svg') }}" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='images/apple-touch-icon.png') }}">
+    <meta name="theme-color" content="#05070a">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -16,6 +20,7 @@
     {% set _description = meta_description | default(default_description, true) %}
     {% set _canonical = request.base_url %}
     <meta name="description" content="{{ _description }}">
+    <meta name="contact-token" content="{{ contact_token() }}">
     <link rel="canonical" href="{{ _canonical }}">
     <meta property="og:type" content="{{ og_type | default('website') }}">
     <meta property="og:site_name" content="{{ site_name }}">

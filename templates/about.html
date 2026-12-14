@@ -99,6 +99,7 @@
                 <span>message</span>
                 <textarea name="message" rows="6" maxlength="5000" required></textarea>
             </label>
+            <input type="hidden" name="token" value="{{ contact_token() }}">
             {# Hidden from people; bots that fill it in are dropped. #}
             <label class="contact-trap" aria-hidden="true">website
                 <input type="text" name="website" tabindex="-1" autocomplete="off">
@@ -108,7 +109,8 @@
                 <p class="contact-status{% if contact_status and contact_status != 'sent' %} is-error{% endif %}" data-contact-status role="status" aria-live="polite">
                     {%- if contact_status == 'sent' %}Sent. Thanks, I'll get back to you soon.
                     {%- elif contact_status == 'invalid' %}Please fill in your name, a valid email and a message.
-                    {%- elif contact_status == 'limited' %}Too many messages. Try again in a few minutes.
+                    {%- elif contact_status == 'limited' %}Too many messages. Try again later.
+                    {%- elif contact_status == 'expired' %}That form expired. Reload the page and try again.
                     {%- elif contact_status %}Something went wrong sending that. Try again later.
                     {%- endif %}</p>
             </div>
