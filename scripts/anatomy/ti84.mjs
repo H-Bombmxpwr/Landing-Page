@@ -42,6 +42,8 @@ export function build() {
   const NUM = new Set(["7", "8", "9", "4", "5", "6", "1", "2", "3", "0", "dot", "neg"]);
   GRID.forEach((row, r) => row.forEach((id, c) => add(id, COLS[c], 6.5 + 11.4 * r, 11.6, 7, NUM.has(id) ? "num" : id === "enter" ? "enter" : "fn")));
   const PAD = { x: 22.5, y: -10.2, r: 10.6 };
+  const GOLD_Y = -29.15; // where the black top meets the gold keypad face: between the bezel and the top key row
+  const GREY = new Set(["div", "mul", "sub", "add", "enter"]); // light-grey keys on the gold edition
 
   // ---- body --------------------------------------------------------------------
   function body() {
@@ -58,6 +60,7 @@ export function build() {
     out.push(L(ribs.join(""), { tone: "faint" }));
     out.push(S(k.slabOf(CALC, 4, 4.6, P, 8), { tone: "lo" }));
     const caseSvg = mat("case", ...out.splice(0));
+    // gold edition: black shell (sides, back and the gloss top round the screen)
     out.push(
       S(k.slabOf(CALC, 8.6, H - 8.6, P, 8, 1.2), {
         tone: "mid",
@@ -70,18 +73,28 @@ export function build() {
     out.push(`<path class="ti-glass" data-part="lcd-bg" d="${poly([[LCD.x, LCD.y, H], [LCD.x + LCD.w, LCD.y, H], [LCD.x + LCD.w, LCD.y + LCD.d, H], [LCD.x, LCD.y + LCD.d, H]], true)}"/>`);
     out.push(k.faceTextSvg(k.topMatrix([0, -89.6], H, P, "x"), "TI-84 Plus CE", { size: 3.1, tone: "mid", anchor: "middle" }));
     out.push(D([at([-38, -91, H]), at([38, -91, H])], { size: 0.45, tone: "lo" }));
-    const pad = { x: -38.6, y: -31.4, w: 77.2, d: 118, r: 5 };
-    out.push(L(k.planOutline(pad, H, P, 4), { tone: "faint" }));
+    const shell = mat("shell", ...out.splice(0));
+
+    // the champagne-gold keypad faceplate: a thin plate from just under the
+    // screen to the foot, square across the top, rounded with the case below
+    const GZ = H + 0.15;
+    const x0 = CALC.x, x1 = CALC.x + CALC.w, y1 = CALC.y + CALC.d, r = CALC.r;
+    const plate = [[x0, GOLD_Y], [x1, GOLD_Y]];
+    for (let i = 0; i <= 8; i++) { const a = (i / 8) * Math.PI / 2; plate.push([x1 - r + r * Math.cos(a), y1 - r + r * Math.sin(a)]); }
+    for (let i = 0; i <= 8; i++) { const a = Math.PI / 2 + (i / 8) * Math.PI / 2; plate.push([x0 + r + r * Math.cos(a), y1 - r + r * Math.sin(a)]); }
+    out.push(S(k.extrude(plate, H, GZ - H, P), { tone: "mid" }));
+    out.push(L(k.lineOnTop([x0, GOLD_Y], [x1, GOLD_Y], GZ, P), { tone: "lo" }));
+    out.push(k.faceTextSvg(k.topMatrix([0, 88.2], GZ, P, "x"), "TEXAS INSTRUMENTS", { size: 2.5, tone: "mid", anchor: "middle" }));
     // second-function and alpha legends: printed rules above each key
     const legends = [];
     for (const key of keys) {
       if (key.kind === "top") continue;
       const y = key.y - key.d / 2 - 1.5;
-      legends.push(k.lineOnTop([key.x - key.w / 2 + 0.6, y], [key.x - 0.8, y], H, P));
-      if (key.kind !== "num" || key.id === "0") legends.push(k.lineOnTop([key.x + 1.6, y], [key.x + key.w / 2 - 1.4, y], H, P));
+      legends.push(k.lineOnTop([key.x - key.w / 2 + 0.6, y], [key.x - 0.8, y], GZ, P));
+      if (key.kind !== "num" || key.id === "0") legends.push(k.lineOnTop([key.x + 1.6, y], [key.x + key.w / 2 - 1.4, y], GZ, P));
     }
     out.push(L(legends.join(""), { tone: "faint", free: true, className: "ti-legend" }));
-    return halo(COVER, 0, 6) + caseSvg + mat("body", ...out);
+    return halo(COVER, 0, 6) + caseSvg + shell + mat("goldface", ...out);
   }
 
   // what each key says on a TI-84 Plus CE
@@ -104,7 +117,8 @@ export function build() {
     const text = LEGEND[key.id] || "";
     const size = /^\d$/.test(text) ? 3.6 : [...text].length <= 3 ? 2.9 : [...text].length <= 5 ? 2.3 : 1.9;
     const label = text ? k.faceTextSvg(k.topMatrix([key.x, key.y + size * 0.36], H + h, P, "x"), text, { size, tone: "hi", anchor: "middle" }) : "";
-    const m = key.id === "2nd" ? "key2nd" : key.id === "alpha" ? "keyalpha" : key.kind === "num" || key.kind === "enter" ? "keywhite" : "keyblack";
+    const m = key.id === "2nd" ? "key2nd" : key.id === "alpha" ? "keyalpha" : key.kind === "num" ? "keywhite"
+      : key.kind === "top" || GREY.has(key.id) ? "keygrey" : "keyblack";
     return `<g class="ti-key m m-${m}" data-key="${key.id}">${S(k.slabOf(plan, H, h, P, 3, 0.35), { tone: "mid", className: cls })}${dish}${label}</g>`;
   }
 
@@ -129,7 +143,7 @@ export function build() {
     };
     const names = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
     for (const [name, dir] of Object.entries(names)) out.push(`<path class="ti-arrow" data-arrow="${name}" d="${arrow(dir)}"/>`);
-    return mat("keyblack", ...out);
+    return mat("keygrey", ...out);
   }
 
   // ---- the pen from The Naked Gun (1988): a sword cane in an executive pen ---------
@@ -257,8 +271,10 @@ export function build() {
 ${materialCss("ti84", {
   ...BENCH,
   case: { base: "#1c1d20" }, // the black slide case
-  body: { base: "#1f5fae", top: "#2a6cbd", ink: "#f4f6f8" }, // TI "True Blue"
+  shell: { base: "#151618", top: "#232428", ink: "#f4f6f8" }, // gold edition: gloss-black top, black sides and back
+  goldface: { base: "#bfae7f", top: "#ddd0a6", ink: "#2a2720" }, // champagne-gold keypad face
   keyblack: { base: "#202226", top: "#2b2d32", ink: "#f2f2f2" },
+  keygrey: { base: "#a7aaa9", top: "#c9cbca", ink: "#17181a" },
   keywhite: { base: "#d9dad6", top: "#ecece8", ink: "#16181b", vars: { "--ti-num-top": "#ecece8" } },
   key2nd: { base: "#3d9ad8", top: "#58aee6", ink: "#0d1a24" },
   keyalpha: { base: "#58a83c", top: "#6dbd4f", ink: "#0d1a0a" },
@@ -269,9 +285,9 @@ ${materialCss("ti84", {
 ${REAL} .iso[data-fig="ti84"]{--ti-lcd:#e4ebe8}
 ${REAL} [data-fig="ti84"] .ti-bezel{fill:#111215}
 ${REAL} [data-fig="ti84"] .ti-shift>.iso-edge{stroke:var(--anatomy-hi)}
-${REAL} [data-fig="ti84"] .ti-legend{stroke:#8fc3ee;opacity:.55}
-${REAL} [data-fig="ti84"] .ti-arrow{fill:#8d939a}
-${REAL} [data-fig="ti84"] .ti-arrow[data-on]{fill:#e8ecef}
+${REAL} [data-fig="ti84"] .ti-legend{stroke:#2f5fae;opacity:.7}
+${REAL} [data-fig="ti84"] .ti-arrow{fill:#5f6366}
+${REAL} [data-fig="ti84"] .ti-arrow[data-on]{fill:#17181a}
 ${REAL} [data-fig="ti84"] .ti-status{fill:#cdd6dd}
 ${REAL} [data-fig="ti84"] .ti-small{fill:#2a4f93}
 ${REAL} [data-fig="ti84"] .ti-text,${REAL} [data-fig="ti84"] .ti-cross,${REAL} [data-fig="ti84"] .ti-cursor{fill:#141618}
