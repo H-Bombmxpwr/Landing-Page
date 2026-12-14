@@ -25,7 +25,8 @@ circuit-board background.
   burst of pixel-art hot dogs, pizza and Italian beef.
 - **Projects:** personal and academic projects, a timeline view and
   detail pages with galleries, GitHub stats and links. All of it comes
-  from `static/data/projects.json`.
+  from `static/data/projects.json`. A project can carry a paper, shown
+  as a scrollable page-by-page reader with no download (see below).
 - **Lab:** browser simulations, one at a time with its own URL
   (`/lab/<id>`): a ripple-carry adder, an RC filter, an XY scope, Game of
   Life, Fourier epicycles, a Mandelbrot zoom and more. Each has a short
@@ -116,6 +117,7 @@ templates/          Jinja templates
 static/css, js/     Styles and per-feature scripts
 static/data/        projects.json, lyrics.json, about_timeline.json
 static/vendor/      Third-party code (Doom clone, Font Awesome)
+papers/             Source PDFs of papers (not served; see below)
 scripts/anatomy/    Sources for the home-page figures
 tests/              unittest suite
 ```
@@ -125,6 +127,12 @@ The home-page figures are generated. After editing anything in
 output. Shared pieces live in `scripts/anatomy/common.mjs` (materials and
 the `labelKit` labels layer) and `scripts/anatomy/shell.js` (the cycler,
 the fullscreen toggle and `window.anatOpen` for the terminal).
+
+Papers are shown as page images, so readers get no PDF toolbar or
+download button and phones render them too. Keep the PDF in `papers/`
+and render its pages into the project's image folder:
+`uv run --with pymupdf --with pillow python scripts/render_paper.py papers/<file>.pdf <project-id>`.
+Any project with a `pages/` folder gets the reader.
 
 Font Awesome is trimmed to the icons the site uses. After adding a new
 `fa-…` icon, run

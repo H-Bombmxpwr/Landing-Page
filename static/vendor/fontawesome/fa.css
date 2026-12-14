@@ -51,6 +51,7 @@
 .fa-envelope::before { content: "\f0e0"; }
 .fa-expand::before { content: "\f065"; }
 .fa-external-link-alt::before { content: "\f35d"; }
+.fa-file-lines::before { content: "\f15c"; }
 .fa-file-pdf::before { content: "\f1c1"; }
 .fa-flask::before { content: "\f0c3"; }
 .fa-folder::before { content: "\f07b"; }

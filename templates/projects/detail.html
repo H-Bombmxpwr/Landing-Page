@@ -96,6 +96,26 @@
     </div>
     {% endif %}
 
+    {% if paper_pages %}
+    <div class="detail-paper-section page-panel">
+        <h2 class="gallery-header"><i class="fas fa-file-lines"></i> Read the Paper</h2>
+        <div class="paper-reader" data-paper-reader>
+            <div class="live-frame-bar">
+                <span class="live-frame-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="live-frame-url">{{ project.title }}</span>
+                <span class="paper-count">{{ paper_pages|length }} pages</span>
+            </div>
+            <div class="paper-pages" tabindex="0" aria-label="{{ project.title }}, {{ paper_pages|length }} pages">
+                {% for page in paper_pages %}
+                <img src="{{ url_for('static', filename=page) }}" alt="Page {{ loop.index }} of {{ paper_pages|length }}"
+                     class="paper-page" width="1100" height="1424" loading="{{ 'eager' if loop.first else 'lazy' }}" decoding="async"
+                     draggable="false" oncontextmenu="return false">
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
     {% if project.embedLive and project.liveLink %}
     <div class="detail-live-section page-panel">
         <h2 class="gallery-header"><i class="fas fa-globe"></i> Live Demo</h2>

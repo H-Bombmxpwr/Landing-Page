@@ -519,6 +519,16 @@ def get_project_images(category, project_id, icon_image):
 
     return dedupe_image_paths(images)
 
+def get_paper_pages(category, project_id):
+    """Page images of a paper, rendered by scripts/render_paper.py into the
+    project's pages/ folder. Empty when the project has no paper."""
+    folder = os.path.join('static', 'images', 'projects', category, project_id, 'pages')
+    if not os.path.isdir(folder):
+        return []
+    return [f'images/projects/{category}/{project_id}/pages/{name}'
+            for name in sorted(os.listdir(folder))
+            if name.startswith('page-') and name.endswith('.webp')]
+
 def get_icon_image_path(category, project_id, icon_image):
     """
     Get the icon image path. First checks project folder, then falls back to root images folder.
@@ -818,6 +828,7 @@ def project_detail(project_id):
                          video_id=youtube_id(project.get('videoLink', '')) if project.get('hasVideo') else None,
                          github_repos=project_github_repos(project),
                          lab_links=lab_sims_for_project(project_id),
+                         paper_pages=get_paper_pages(category, project_id),
                          active_page=category,
                          page_id='project-detail-page')
 

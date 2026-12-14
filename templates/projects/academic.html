@@ -43,7 +43,10 @@
             {{ university }}
             {% endif %}
         </h2>
-        <div class="projects-grid stagger-children">
+        {# balanced rows on wide screens: at most 4 across, at least 3, and rows
+           that differ by at most one card (5 -> 3+2, 7 -> 4+3, 8 -> 4+4) #}
+        {% set n = projects|length %}{% set rows = (n + 3) // 4 %}
+        <div class="projects-grid stagger-children" style="--cols: {{ [3, (n + rows - 1) // rows]|max }}">
             {% for project in projects %}
             <a href="{{ url_for('project_detail', project_id=project.id) }}" class="project-card academic-card" data-index="{{ loop.index }}">
                 <div class="project-card-image">

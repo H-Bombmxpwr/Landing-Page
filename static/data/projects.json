@@ -604,7 +604,7 @@
       "downloadLink": "",
       "featured": false,
       "date": "2025-12",
-      "rank": 7,
+      "rank": 8,
       "university": "Johns Hopkins University"
     },
     {
@@ -700,6 +700,37 @@
       "featured": false,
       "date": "2026-04",
       "rank": 5,
+      "university": "Johns Hopkins University"
+    },
+    {
+      "id": "space-cryptography",
+      "title": "Cryptography in Hard Vacuum",
+      "shortDescription": "Research paper on why spacecraft cryptography is shaped by the space environment, not the math",
+      "description": [
+        "My final paper for Cryptology at Johns Hopkins, on engineering secure communications for spacecraft.",
+        "It argues the ciphers are the same as on Earth, but light-time delay, radiation, tight power budgets and unreachable hardware reshape everything around them.",
+        "It covers CCSDS link security, over-the-air rekeying, and the attacks that make it matter."
+      ],
+      "iconImage": "latency.png",
+      "tags": [
+        "Cryptography",
+        "Space Systems",
+        "AES-GCM",
+        "CCSDS",
+        "Key Management",
+        "Research Paper"
+      ],
+      "hasGithub": false,
+      "githubLink": "",
+      "hasLive": false,
+      "liveLink": "",
+      "hasVideo": false,
+      "videoLink": "",
+      "hasDownload": false,
+      "downloadLink": "",
+      "featured": false,
+      "date": "2026-08",
+      "rank": 7,
       "university": "Johns Hopkins University"
     }
   ]
