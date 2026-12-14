@@ -972,38 +972,63 @@
   /* ---- compact until used ----------------------------------------- */
   /* The terminal starts a few lines tall and grows once someone clicks
      into it, runs a command, or the home-page demo plays. It stays grown. */
-  // Growing pushes the input line down, so once the height transition is
-  // done, bring the input back on screen if it ended up below the fold.
-  function keepInputVisible() {
+  // How far to scroll so the prompt is on screen: on down to the footer
+  // (shortcuts, copyright, GitHub) when both fit, else input at the bottom.
+  // 0 when nothing needs to move.
+  function promptScrollDelta() {
     var r = form.getBoundingClientRect();
     var vh = window.innerHeight;
-    // Prefer scrolling on down to the footer (shortcuts, copyright, GitHub)
-    // when it fits on screen together with the prompt.
     var foot = document.querySelector('.footer-bottom');
     var f = foot && foot.getBoundingClientRect();
     var GAP = 16;
     if (f && f.bottom - r.top <= vh - GAP) {
-      if (f.bottom > vh - GAP || r.top < 0) {
-        window.scrollBy({ top: f.bottom - (vh - GAP), behavior: 'smooth' });
+      return (f.bottom > vh - GAP || r.top < 0) ? f.bottom - (vh - GAP) : 0;
+    }
+    if (r.bottom > vh) return r.bottom - vh;
+    if (r.top < 0) return r.top;
+    return 0;
+  }
+
+  // Growing pushes the input line down. Rather than scroll once before and
+  // once after the height transition (a visible bump), ease toward the target
+  // every frame while the terminal grows, so it's one continuous motion.
+  var followUntil = 0, following = false;
+  function followPrompt(ms) {
+    followUntil = Math.max(followUntil, performance.now() + ms);
+    if (following) return;
+    following = true;
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var hardStop = performance.now() + 1500;
+    var stop = function () {
+      following = false;
+      window.removeEventListener('wheel', stop);
+      window.removeEventListener('touchstart', stop);
+    };
+    // the visitor scrolling themselves wins
+    window.addEventListener('wheel', stop, { passive: true });
+    window.addEventListener('touchstart', stop, { passive: true });
+    (function frame() {
+      if (!following) return;
+      var d = promptScrollDelta();
+      var before = window.scrollY;
+      if (Math.abs(d) >= 1) {
+        var step = reduce ? d : d * 0.18;
+        if (Math.abs(step) < 1) step = d > 0 ? 1 : -1;
+        window.scrollTo({ top: before + step, behavior: 'instant' });
       }
-      return;
-    }
-    if (r.bottom > vh || r.top < 0) {
-      form.scrollIntoView({ behavior: 'smooth', block: 'end' });
-    }
+      var now = performance.now();
+      var stuck = Math.abs(d) >= 1 && window.scrollY === before;  // hit the page end
+      if (now < hardStop && !stuck && (now < followUntil || Math.abs(d) >= 1)) {
+        requestAnimationFrame(frame);
+      } else {
+        stop();
+      }
+    })();
   }
   function expand() {
-    if (root.classList.contains('is-expanded')) { keepInputVisible(); return; }
+    if (root.classList.contains('is-expanded')) { followPrompt(0); return; }
     root.classList.add('is-expanded');
-    var done = false;
-    var finish = function () {
-      if (done) return;
-      done = true;
-      output.removeEventListener('transitionend', finish);
-      keepInputVisible();
-    };
-    output.addEventListener('transitionend', finish);
-    setTimeout(finish, 400);   // no transition (reduced motion) or it was skipped
+    followPrompt(400);   // covers the 0.25s height transition
   }
   root.addEventListener('focusin', expand);
   form.addEventListener('submit', expand);
