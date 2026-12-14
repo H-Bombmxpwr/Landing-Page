@@ -34,6 +34,8 @@
   --surface:       #0a0d10;
   --surface-2:     #0d1115;
   --surface-3:     #11151a;
+  /* see-through box body: lets the circuit background show through */
+  --glass:         linear-gradient(180deg, rgba(11,15,18,0.6), rgba(7,10,12,0.6));
 
   /* text (shared) */
   --text:          #d8e2d4;
@@ -490,8 +492,7 @@ input:focus, .select:focus, .num:focus{
 .hero-shell{
   position: relative;
   border: 1px solid var(--border);
-  background:
-    linear-gradient(180deg, rgba(11,15,18,0.6), rgba(7,10,12,0.6));
+  background: var(--glass);
   padding: 0;
   overflow: hidden;
 }
@@ -802,7 +803,7 @@ input:focus, .select:focus, .num:focus{
 .anat{
   position: relative;
   margin: 0;
-  background: var(--surface-2);
+  background: var(--glass);
   border: 1px solid var(--border-strong);
   /* rapid clicks on the figures shouldn't select the hint / readout text */
   -webkit-user-select: none;
@@ -831,8 +832,7 @@ input:focus, .select:focus, .num:focus{
   position: relative;
   padding: 30px 10px 26px;
   background:
-    radial-gradient(ellipse at 50% 55%, rgba(255, 255, 255, 0.025), transparent 70%),
-    var(--surface-2);
+    radial-gradient(ellipse at 50% 55%, rgba(255, 255, 255, 0.025), transparent 70%);
   overflow: hidden;
 }
 .anat .portrait-dots { flex: none; white-space: nowrap; }
@@ -1059,7 +1059,7 @@ input:focus, .select:focus, .num:focus{
   grid-template-columns: minmax(220px, 320px) 1fr;
   gap: 0;
   border: 1px solid var(--border);
-  background: var(--surface);
+  background: var(--glass);
   text-decoration: none;
   color: var(--text);
   overflow: hidden;
@@ -1195,7 +1195,7 @@ input:focus, .select:focus, .num:focus{
 }
 .page-panel {
   border: 1px solid var(--border);
-  background: var(--surface);
+  background: var(--glass);
   padding: 26px 28px;
   margin: 0 0 24px;
   position: relative;

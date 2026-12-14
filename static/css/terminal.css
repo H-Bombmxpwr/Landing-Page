@@ -6,7 +6,7 @@
 .terminal{
   margin: 56px 0 0;
   border: 1px solid var(--border-strong);
-  background: var(--surface);
+  background: var(--glass);
   display: flex;
   flex-direction: column;
   position: relative;
@@ -58,7 +58,7 @@
   font-size: 0.86rem;
   line-height: 1.55;
   color: var(--text);
-  background: var(--surface);
+  background: transparent;
   padding: 10px 14px;
   height: 112px;
   overflow-y: auto;
@@ -104,7 +104,7 @@
   align-items: center;
   gap: 6px;
   padding: 9px 14px;
-  background: var(--surface-2);
+  background: transparent;
   border-top: 1px solid var(--border-strong);
   font-family: var(--mono);
   font-size: 0.86rem;
