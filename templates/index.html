@@ -56,19 +56,20 @@
                 </p>
                 {% endif %}
                 <p class="hero-now" data-now-building hidden></p>
-                <p class="hero-location dc-fireworks" role="button" tabindex="0" title="Celebrate">
-                    <i class="fas fa-map-marker-alt"></i> {{ location_city }}
-                    {% if location_flag %}
-                    <img
-                        src="{{ image_url(location_flag) }}"
-                        alt="Flag of {{ location_city }}"
-                        class="location-flag"
-                        width="21"
-                        height="14"
-                        decoding="async"
-                        loading="lazy"
-                    >
-                    {% endif %}
+                <p class="hero-location">
+                    <span class="hero-place dc-fireworks" role="button" tabindex="0" title="Celebrate">
+                        <i class="fas fa-map-marker-alt"></i> {{ location_city }}
+                        {% if location_flag %}
+                        <img src="{{ image_url(location_flag) }}" alt="Flag of {{ location_city }}" class="location-flag" width="21" height="14" decoding="async" loading="lazy">
+                        {% endif %}
+                    </span>
+                    <span class="hero-place-sep" aria-hidden="true">·</span>
+                    <span class="hero-place chi-food" role="button" tabindex="0" title="Hungry?">
+                        from {{ hometown_city }}
+                        {% if hometown_flag %}
+                        <img src="{{ image_url(hometown_flag) }}" alt="Flag of {{ hometown_city }}" class="location-flag" width="21" height="14" decoding="async" loading="lazy">
+                        {% endif %}
+                    </span>
                 </p>
                 <div class="hero-cta">
                     <a href="{{ url_for('personal_projects') }}" class="btn primary hero-btn">

@@ -628,12 +628,14 @@ input:focus, .select:focus, .num:focus{
   flex: none;
   border: 1px solid var(--border-strong);
 }
-.dc-fireworks {
+.hero-place { display: inline-flex; align-items: center; gap: 0.5rem; }
+.hero-place-sep { color: var(--dim); }
+.dc-fireworks, .chi-food {
   cursor: pointer;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
 }
-.dc-fireworks:focus-visible {
+.dc-fireworks:focus-visible, .chi-food:focus-visible {
   outline: 1px dashed var(--accent);
   outline-offset: 3px;
 }
@@ -3309,33 +3311,3 @@ a.about-tl-row:hover .timeline-title { color: var(--accent); }
 @media (max-width: 560px){
   .about-films { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-
-/* about: one-line profile (location + interest chips) */
-.about-profile .about-cmd { margin-bottom: 12px; }
-.about-chips{
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-.about-chip{
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 4px 10px;
-  border: 1px solid var(--border);
-  font-family: var(--mono);
-  font-size: 0.8rem;
-  color: var(--text);
-  text-decoration: none;
-  transition: border-color 0.15s var(--ease), color 0.15s var(--ease);
-}
-.about-chip i { color: var(--accent); font-size: 0.85em; }
-a.about-chip:hover { border-color: var(--accent); color: var(--accent-bright); text-decoration: none; }
-.about-chip-place { border-color: var(--border-strong); color: var(--text-strong); }
-.about-chip-place.dc-fireworks { cursor: pointer; }
-.about-chip .location-flag { height: 0.9em; width: auto; }
-.about-chips-sep { color: var(--dim); padding: 0 2px; }

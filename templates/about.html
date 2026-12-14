@@ -67,30 +67,6 @@
         </div>
     </div>
 
-    {# One line in place of the old 2x2 details grid: degrees now live in the
-       timeline, and each interest links to where it actually shows up. #}
-    <div class="about-profile page-panel animate-on-scroll">
-        <p class="about-cmd"><span class="about-prompt">hunter@local:~$</span> cat ~/.profile</p>
-        <ul class="about-chips">
-            <li class="about-chip about-chip-place dc-fireworks" role="button" tabindex="0" title="Celebrate">
-                <i class="fas fa-map-marker-alt"></i> {{ location_city }}
-                {% if location_flag %}<img src="{{ image_url(location_flag) }}" alt="Flag of {{ location_city }}" class="location-flag" width="21" height="14" decoding="async" loading="lazy">{% endif %}
-            </li>
-            <li class="about-chip about-chip-place">
-                <i class="fas fa-home"></i> from {{ hometown_city }}
-                {% if hometown_flag %}<img src="{{ image_url(hometown_flag) }}" alt="Flag of {{ hometown_city }}" class="location-flag" width="21" height="14" decoding="async" loading="lazy">{% endif %}
-            </li>
-            <li class="about-chips-sep" aria-hidden="true">·</li>
-            <li><a class="about-chip" href="https://lichess.org/@/H-Bombmxpwr" target="_blank" rel="noopener noreferrer"><i class="fas fa-chess"></i> chess</a></li>
-            <li><a class="about-chip" href="{{ url_for('project_detail', project_id='dj-music-aggregator') }}"><i class="fas fa-headphones"></i> DJing</a></li>
-            <li><a class="about-chip" href="https://letterboxd.com/HBombmxpwr/" target="_blank" rel="noopener noreferrer"><i class="fas fa-film"></i> movies</a></li>
-            <li><a class="about-chip" href="https://beliapp.co/app/gubernatorial" target="_blank" rel="noopener noreferrer"><i class="fas fa-utensils"></i> restaurants</a></li>
-            <li class="about-chip"><i class="fas fa-hockey-puck"></i> hockey</li>
-            <li class="about-chip"><i class="fas fa-baseball"></i> softball</li>
-            <li class="about-chip"><i class="fas fa-compact-disc"></i> disc golf</li>
-        </ul>
-    </div>
-
     {% if timeline %}
     <div class="about-timeline page-panel animate-on-scroll">
         <div class="section-intro">
