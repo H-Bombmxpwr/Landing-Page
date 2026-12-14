@@ -12,14 +12,15 @@
 
 A server-rendered Flask site with vanilla JavaScript on top: no frontend
 framework and no build step at deploy. The look is a terminal style in
-IBM Plex Mono, with a choice of four accent colors (green, amber, cyan,
-white) and a generated circuit-board background.
+IBM Plex Mono, with a choice of seven accent colors and a generated
+circuit-board background.
 
 ## Features
 
 - **Home:** interactive isometric figures (a playable chess set, a TI-84
   Plus CE, a DJ mixer and an LC-3 front panel), a featured project and a
-  rotating lyric.
+  rotating lyric. Click Washington, D.C. for fireworks, or Chicago for a
+  burst of pixel-art hot dogs, pizza and Italian beef.
 - **Projects:** personal and academic projects, a timeline view and
   detail pages with galleries, GitHub stats and links. All of it comes
   from `static/data/projects.json`.
@@ -28,12 +29,41 @@ white) and a generated circuit-board background.
   Life, Fourier epicycles, a Mandelbrot zoom and more. Each has a short
   note and links to related projects, which link back. The list, notes
   and links live in `LAB_SIMS` in `app.py`.
-- **About:** bio, education, an interactive ASCII portrait and a contact
-  form that emails through Resend.
+- **About:** a terminal-style intro, an interactive ASCII portrait and a
+  contact form that emails through Resend. Live sections update
+  themselves and hide if a source is down:
+  - a `stats --live` strip (years coding, projects, visitors, GitHub repos
+    and last push, Lichess rating, films logged this month)
+  - a Lichess card with ratings and the last rapid game embedded
+  - the four latest Letterboxd reviews
+  - a GitHub contribution grid (needs `GITHUB_TOKEN`)
+  - a timeline of degrees and dated projects
+
+  The live data comes from `about_live.py` through `/api/about-live`,
+  cached for an hour. Degrees are in `static/data/about_timeline.json`.
 - **Terminal:** a shell in the footer of every page that models the site
   as a filesystem (`ls`, `cd`, `cat`, `open`, `ssh`, `theme`, `contact`,
   `doom`, `sl` and others). Press `Tab` to focus it and type `help` for the full
   list.
+
+### Themes
+
+Pick a color from the switcher in the footer, press `t` to cycle, or type
+`theme <name>` in the terminal. Amber is the default. Each name comes from
+computing history, and the footer shows the active color's origin and hex:
+
+| Theme | Origin |
+| --- | --- |
+| green | P1 phosphor, early green-screen terminals |
+| amber | P3 phosphor, 1980s amber monitors |
+| crimson | ANSI 31, the red of error output |
+| magenta | CGA palette 1, IBM PC (1981) |
+| violet | UV light, used to erase EPROM chips |
+| cyan | ANSI 36, CGA palette 1 |
+| white | P4 phosphor, white monochrome CRTs |
+
+The list is `PHOSPHOR_THEMES` in `templates/base.html`; colors are the
+`:root[data-theme=…]` blocks at the top of `static/css/style.css`.
 
 ## Running locally
 
@@ -45,6 +75,15 @@ uv run python app.py
 ```
 
 Then open <http://127.0.0.1:5000>.
+
+### Tests
+
+```bash
+uv run python -m unittest discover -s tests -v
+```
+
+The tests cover the About page's live-data parsers and routes; outside
+services are mocked, so they run offline.
 
 ### Environment variables
 
@@ -64,16 +103,23 @@ Then open <http://127.0.0.1:5000>.
 
 ```
 app.py              Flask routes, APIs, visitor counter
+about_live.py       About page live data (Lichess, Letterboxd, GitHub)
 templates/          Jinja templates
 static/css, js/     Styles and per-feature scripts
-static/data/        projects.json, lyrics.json
+static/data/        projects.json, lyrics.json, about_timeline.json
 static/vendor/      Third-party code (Doom clone, Font Awesome)
 scripts/anatomy/    Sources for the home-page figures
+tests/              unittest suite
 ```
 
 The home-page figures are generated. After editing anything in
 `scripts/anatomy/`, run `node scripts/anatomy/build.mjs` and commit the
 output.
+
+Font Awesome is trimmed to the icons the site uses. After adding a new
+`fa-…` icon, run
+`uv run --with fonttools --with brotli python scripts/build_fontawesome.py`
+and commit `static/vendor/fontawesome/`.
 
 ## Deployment
 

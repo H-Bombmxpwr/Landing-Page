@@ -115,14 +115,18 @@ ready_</aside>
             </a>
             <span id="year"></span> - Hunter Baisden
             <span class="shortcut-hint" title="Keyboard shortcuts">press <kbd>?</kbd> for shortcuts</span>
+            <div class="theme-picker">
             <div class="phosphor-toggle" role="group" aria-label="Phosphor color theme">
-                <button type="button" class="theme-opt" data-theme="green" aria-pressed="false">green</button>
-                <button type="button" class="theme-opt" data-theme="amber" aria-pressed="false">amber</button>
-                <button type="button" class="theme-opt" data-theme="crimson" aria-pressed="false">crimson</button>
-                <button type="button" class="theme-opt" data-theme="magenta" aria-pressed="false">magenta</button>
-                <button type="button" class="theme-opt" data-theme="violet" aria-pressed="false">violet</button>
-                <button type="button" class="theme-opt" data-theme="cyan" aria-pressed="false">cyan</button>
-                <button type="button" class="theme-opt" data-theme="white" aria-pressed="false">white</button>
+                <button type="button" class="theme-opt" data-theme="green" data-origin="P1 phosphor · early green-screen terminals" aria-pressed="false">green</button>
+                <button type="button" class="theme-opt" data-theme="amber" data-origin="P3 phosphor · 1980s amber monitors" aria-pressed="false">amber</button>
+                <button type="button" class="theme-opt" data-theme="crimson" data-origin="ANSI 31 · the red of error output" aria-pressed="false">crimson</button>
+                <button type="button" class="theme-opt" data-theme="magenta" data-origin="CGA palette 1 · IBM PC, 1981" aria-pressed="false">magenta</button>
+                <button type="button" class="theme-opt" data-theme="violet" data-origin="UV light · how EPROM chips were erased" aria-pressed="false">violet</button>
+                <button type="button" class="theme-opt" data-theme="cyan" data-origin="ANSI 36 · CGA palette 1" aria-pressed="false">cyan</button>
+                <button type="button" class="theme-opt" data-theme="white" data-origin="P4 phosphor · white monochrome CRTs" aria-pressed="false">white</button>
+            </div>
+            {# where the active colour comes from; filled by site.js #}
+            <p class="theme-caption" aria-live="polite"><i class="theme-cube" aria-hidden="true"></i><span data-theme-origin></span><code data-theme-hex></code></p>
             </div>
         </footer>
     </div>

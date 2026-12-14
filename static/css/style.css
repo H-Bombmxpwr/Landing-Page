@@ -2495,7 +2495,35 @@ html.lab-locked .container { z-index: 1001; }
   letter-spacing: 0.04em;
   text-transform: lowercase;
   height: 22px;
+}
+/* switcher + the caption under it, pushed to the right of the footer */
+.theme-picker{
   margin-left: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+.theme-caption{
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  font-size: 0.66rem;
+  color: var(--dim);
+  letter-spacing: 0.02em;
+}
+.theme-caption code { font-family: var(--mono); color: var(--accent); }
+/* a tiny bevelled cube in the active accent: lit top-left, shaded bottom-right */
+.theme-cube{
+  position: relative;
+  width: 10px;
+  height: 10px;
+  flex: none;
+  background: var(--accent);
+  box-shadow:
+    inset -3px -3px 0 color-mix(in srgb, var(--accent) 55%, #000),
+    inset 3px 3px 0 var(--accent-bright);
 }
 .phosphor-toggle .theme-opt{
   display: inline-flex;
@@ -2551,7 +2579,8 @@ html.lab-locked .container { z-index: 1001; }
 @media (max-width: 720px){
   .phosphor-toggle::before { display: none; }
   /* seven options: let the bar wrap onto two rows on phones */
-  .phosphor-toggle { flex-wrap: wrap; height: auto; margin-left: 0; }
+  .phosphor-toggle { flex-wrap: wrap; height: auto; }
+  .theme-picker { margin-left: 0; align-items: flex-start; }
   .phosphor-toggle .theme-opt { padding-top: 4px; padding-bottom: 4px; }
 }
 

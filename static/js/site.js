@@ -90,6 +90,24 @@
     });
   }
 
+  /* Caption under the switcher: where the active colour comes from (each
+   * button's data-origin) and its hex, read from --accent so it can't drift.
+   * Watches data-theme, since the terminal and the `t` shortcut set it too. */
+  function themeCaption() {
+    var origin = document.querySelector('[data-theme-origin]');
+    var hex = document.querySelector('[data-theme-hex]');
+    if (!origin || !hex) return;
+    function update() {
+      var theme = document.documentElement.getAttribute('data-theme');
+      var btn = document.querySelector('.phosphor-toggle .theme-opt[data-theme="' + theme + '"]');
+      origin.textContent = btn ? btn.getAttribute('data-origin') || '' : '';
+      hex.textContent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
+    }
+    update();
+    new MutationObserver(update).observe(document.documentElement,
+      { attributes: true, attributeFilter: ['data-theme'] });
+  }
+
   /* Track the last non-/lyrics page so the lyrics back-link can return there. */
   function trackLastPage() {
     try {
@@ -105,6 +123,7 @@
     visitCounter();
     scrollReveal();
     phosphorToggle();
+    themeCaption();
     trackLastPage();
   }
 
