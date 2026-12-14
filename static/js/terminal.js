@@ -976,7 +976,19 @@
   // done, bring the input back on screen if it ended up below the fold.
   function keepInputVisible() {
     var r = form.getBoundingClientRect();
-    if (r.bottom > window.innerHeight || r.top < 0) {
+    var vh = window.innerHeight;
+    // Prefer scrolling on down to the footer (shortcuts, copyright, GitHub)
+    // when it fits on screen together with the prompt.
+    var foot = document.querySelector('.footer-bottom');
+    var f = foot && foot.getBoundingClientRect();
+    var GAP = 16;
+    if (f && f.bottom - r.top <= vh - GAP) {
+      if (f.bottom > vh - GAP || r.top < 0) {
+        window.scrollBy({ top: f.bottom - (vh - GAP), behavior: 'smooth' });
+      }
+      return;
+    }
+    if (r.bottom > vh || r.top < 0) {
       form.scrollIntoView({ behavior: 'smooth', block: 'end' });
     }
   }
