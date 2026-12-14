@@ -66,11 +66,7 @@
           var line = text.trim().split('\n')[0];
           if (!line) throw new Error('No games found');
           var game = JSON.parse(line);
-          var gameId = game.id;
-          if (!gameId) throw new Error('No game ID');
-          container.innerHTML = '<iframe src="https://lichess.org/embed/game/' + gameId +
-            '?theme=auto&bg=auto" width="100%" height="400" frameborder="0" allowtransparency="true" ' +
-            'style="border-radius: 0; max-width: 600px;"></iframe>';
+          if (!window.renderLichessGame(container, game.id, { label: game.speed || '' })) throw new Error('No game ID');
         })
         .catch(function () {
           container.innerHTML = '<p>Could not load the most recent game. ' +

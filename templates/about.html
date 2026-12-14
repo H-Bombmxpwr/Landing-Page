@@ -8,71 +8,123 @@
 {% block content %}
 <section class="page-shell about-page">
     <div class="about-hero page-hero-split">
-        <div class="about-intro page-panel">
-            <p class="page-eyebrow">About / Background / Links</p>
-            <h1 class="about-title slide-in-left">About Me</h1>
-            <h2 class="about-role slide-in-left">Electrical Engineer & Computer Scientist</h2>
-            <p class="about-bio slide-in-left">
-                I'm Hunter - an Electrical Engineer and Computer Scientist based in {{ location_city }}.
-                I mostly build things I find interesting or funny and maybe you will too.
-            </p>
-            <p class="about-bio slide-in-left">
-                Outside of work I DJ, play chess, hockey, softball, and disc golf, and review movies and restaurants.
-            </p>
+        {# Reads as a terminal session; about-live.js types the two commands
+           and reveals each output after its command. Without JS it is all shown. #}
+        <div class="about-intro about-term page-panel" data-about-term>
+            <p class="about-cmd"><span class="about-prompt">hunter@local:~$</span> <span data-type>whoami</span></p>
+            <div class="about-out">
+                <h1 class="about-title">Hunter Baisden</h1>
+                <h2 class="about-role">Electrical Engineer & Computer Scientist</h2>
+            </div>
+            <p class="about-cmd"><span class="about-prompt">hunter@local:~$</span> <span data-type>cat about.md</span></p>
+            <div class="about-out">
+                <p class="about-bio">
+                    I'm Hunter - an Electrical Engineer and Computer Scientist based in {{ location_city }}.
+                    I mostly build things I find interesting or funny and maybe you will too.
+                </p>
+                <p class="about-bio">
+                    Outside of work I DJ, play chess, hockey, softball, and disc golf, and review movies and restaurants.
+                </p>
+            </div>
         </div>
         <div class="page-panel about-portrait-panel">
             {% include "partials/portrait.html" %}
         </div>
     </div>
 
-    <div class="about-details page-panel animate-on-scroll">
-        <div class="detail-section">
-            <h3>{{ block_i() }} Undergraduate</h3>
-            <p>University of Illinois at Urbana-Champaign</p>
-            <p class="detail-sub">B.S. Electrical Engineering</p>
+    {# Server-rendered numbers always show; the data-live ones stay hidden
+       until /api/about-live fills them, and stay hidden if a source is down. #}
+    <div class="about-stats page-panel animate-on-scroll" data-about-live data-about-live-url="{{ url_for('about_live_data') }}">
+        <p class="about-cmd"><span class="about-prompt">hunter@local:~$</span> stats --live</p>
+        <dl class="about-stats-grid">
+            <div class="about-stat"><dt>years coding</dt><dd>{{ stats.years_coding }}</dd></div>
+            <div class="about-stat"><dt>projects</dt><dd>{{ stats.projects_count }}</dd></div>
+            <div class="about-stat"><dt>visitors</dt><dd>{{ "{:,}".format(visit_count) }}</dd></div>
+            <div class="about-stat" data-live="repos" hidden><dt>public repos</dt><dd></dd></div>
+            <div class="about-stat" data-live="push" hidden><dt>last push</dt><dd></dd><span class="about-stat-sub"></span></div>
+            <div class="about-stat" data-live="rating" hidden><dt>lichess</dt><dd></dd><span class="about-stat-sub"></span></div>
+            <div class="about-stat" data-live="films" hidden><dt>films this month</dt><dd></dd></div>
+        </dl>
+    </div>
+
+    <div class="about-live-cards">
+        <div class="about-card about-lichess page-panel" data-live="lichess" hidden>
+            <p class="about-cmd"><span class="about-prompt">$</span> lichess --me
+                <a href="https://lichess.org/@/H-Bombmxpwr" target="_blank" rel="noopener noreferrer" class="about-card-more">profile <i class="fas fa-arrow-right"></i></a></p>
+            <div class="about-lichess-ratings">
+                <p class="about-lichess-rating" data-f="rapid-wrap" hidden><span data-f="rapid"></span> <span class="about-lichess-speed">rapid</span></p>
+                <p class="about-lichess-rating about-lichess-rating-alt" data-f="main-wrap" hidden><span data-f="rating"></span> <span class="about-lichess-speed" data-f="speed"></span></p>
+            </div>
+            <p class="about-card-sub"><span data-f="games"></span> games played</p>
+            <p class="about-lichess-last" data-f="last"></p>
+            {# last rapid game, filled in by about-live.js #}
+            <div class="lichess-embed-container about-lichess-embed" data-f="embed" hidden></div>
         </div>
-        <div class="detail-section">
-            <h3>{{ jhu_shield("about") }} Graduate</h3>
-            <p>Johns Hopkins University</p>
-            <p class="detail-sub">M.S. Electrical & Computer Engineering</p>
-        </div>
-        <div class="detail-section">
-            <h3><i class="fas fa-map-marker-alt"></i> Location</h3>
-            <p class="location-line dc-fireworks" role="button" tabindex="0" title="Celebrate">
-                {{ location_city }}
-                {% if location_flag %}
-                <img
-                    src="{{ image_url(location_flag) }}"
-                    alt="Flag of {{ location_city }}"
-                    class="location-flag"
-                    width="21"
-                    height="14"
-                    decoding="async"
-                    loading="lazy"
-                >
-                {% endif %}
-            </p>
-            <p class="detail-sub location-line">
-                Originally from {{ hometown_city }}
-                {% if hometown_flag %}
-                <img
-                    src="{{ image_url(hometown_flag) }}"
-                    alt="Flag of {{ hometown_city }}"
-                    class="location-flag"
-                    width="21"
-                    height="14"
-                    decoding="async"
-                    loading="lazy"
-                >
-                {% endif %}
-            </p>
-        </div>
-        <div class="detail-section">
-            <h3><i class="fas fa-heart"></i> Interests</h3>
-            <p>DJing, Chess, Music, Movies</p>
-            <p class="detail-sub">And a lot more, always learning something new</p>
+        <div class="about-card about-letterboxd page-panel" data-live="letterboxd" hidden>
+            <p class="about-cmd"><span class="about-prompt">$</span> letterboxd --recent
+                <a href="https://letterboxd.com/HBombmxpwr/" target="_blank" rel="noopener noreferrer" class="about-card-more">all reviews <i class="fas fa-arrow-right"></i></a></p>
+            <ol class="about-films" data-f="films"></ol>
         </div>
     </div>
+
+    {# One line in place of the old 2x2 details grid: degrees now live in the
+       timeline, and each interest links to where it actually shows up. #}
+    <div class="about-profile page-panel animate-on-scroll">
+        <p class="about-cmd"><span class="about-prompt">hunter@local:~$</span> cat ~/.profile</p>
+        <ul class="about-chips">
+            <li class="about-chip about-chip-place dc-fireworks" role="button" tabindex="0" title="Celebrate">
+                <i class="fas fa-map-marker-alt"></i> {{ location_city }}
+                {% if location_flag %}<img src="{{ image_url(location_flag) }}" alt="Flag of {{ location_city }}" class="location-flag" width="21" height="14" decoding="async" loading="lazy">{% endif %}
+            </li>
+            <li class="about-chip about-chip-place">
+                <i class="fas fa-home"></i> from {{ hometown_city }}
+                {% if hometown_flag %}<img src="{{ image_url(hometown_flag) }}" alt="Flag of {{ hometown_city }}" class="location-flag" width="21" height="14" decoding="async" loading="lazy">{% endif %}
+            </li>
+            <li class="about-chips-sep" aria-hidden="true">·</li>
+            <li><a class="about-chip" href="https://lichess.org/@/H-Bombmxpwr" target="_blank" rel="noopener noreferrer"><i class="fas fa-chess"></i> chess</a></li>
+            <li><a class="about-chip" href="{{ url_for('project_detail', project_id='dj-music-aggregator') }}"><i class="fas fa-headphones"></i> DJing</a></li>
+            <li><a class="about-chip" href="https://letterboxd.com/HBombmxpwr/" target="_blank" rel="noopener noreferrer"><i class="fas fa-film"></i> movies</a></li>
+            <li><a class="about-chip" href="https://beliapp.co/app/gubernatorial" target="_blank" rel="noopener noreferrer"><i class="fas fa-utensils"></i> restaurants</a></li>
+            <li class="about-chip"><i class="fas fa-hockey-puck"></i> hockey</li>
+            <li class="about-chip"><i class="fas fa-baseball"></i> softball</li>
+            <li class="about-chip"><i class="fas fa-compact-disc"></i> disc golf</li>
+        </ul>
+    </div>
+
+    {% if timeline %}
+    <div class="about-timeline page-panel animate-on-scroll">
+        <div class="section-intro">
+            <p class="page-eyebrow">Degrees / Projects</p>
+            <h2 class="section-title">
+                <span class="title-accent"><i class="fas fa-code-branch"></i></span>
+                Timeline
+            </h2>
+        </div>
+        {% for year, entries in timeline %}
+        <section class="timeline-year">
+            <h3 class="group-title">{{ year }}</h3>
+            <ol class="timeline-list">
+                {% for e in entries %}
+                <li class="timeline-item about-tl-{{ e.kind }}">
+                    <span class="timeline-date">{{ e.date }}</span>
+                    <span class="timeline-dot" aria-hidden="true"></span>
+                    {% if e.kind == 'degree' %}
+                    <div class="about-tl-row">
+                        <span class="about-tl-icon">{% if 'Illinois' in e.org %}{{ block_i() }}{% elif 'Hopkins' in e.org %}{{ jhu_shield("timeline") }}{% else %}<i class="fas fa-graduation-cap"></i>{% endif %}</span>
+                        <span class="timeline-title">{{ e.title }} <span class="timeline-kind">{{ e.org }}</span></span>
+                    </div>
+                    {% else %}
+                    <a href="{{ e.url }}" class="about-tl-row">
+                        <span class="timeline-title">{{ e.title }} <span class="timeline-kind">{{ e.category }}</span></span>
+                    </a>
+                    {% endif %}
+                </li>
+                {% endfor %}
+            </ol>
+        </section>
+        {% endfor %}
+    </div>
+    {% endif %}
 
     {% set contact_status = request.args.get('contact') %}
     <div class="contact-section page-panel animate-on-scroll" id="contact">
@@ -163,4 +215,6 @@
 
 {% block scripts %}
 <script src="{{ url_for('static', filename='js/contact.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/lichess-embed.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/about-live.js') }}" defer></script>
 {% endblock %}

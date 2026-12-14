@@ -4,6 +4,7 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 import difflib
 from pathlib import Path
 import webp_assets
+import about_live
 import random
 import json
 import os
@@ -659,9 +660,39 @@ def index():
                          active_page='home',
                          page_id='home-page')
 
+def load_about_milestones():
+    with open(os.path.join('static', 'data', 'about_timeline.json'), encoding='utf-8') as f:
+        return json.load(f)
+
+
+def build_about_timeline(projects, milestones):
+    """Degrees (and any other hand-kept milestones) plus every dated project,
+    grouped by year, newest first."""
+    entries = [dict(m, url=m.get('url'), category=None) for m in milestones]
+    for category in ('personal', 'academic'):
+        for p in projects.get(category, []):
+            if not p.get('date'):
+                continue
+            entries.append({
+                'date': p['date'], 'kind': 'project', 'title': p.get('title', p['id']),
+                'org': None, 'category': category,
+                'url': url_for('project_detail', project_id=p['id']),
+            })
+    entries.sort(key=lambda e: e['date'], reverse=True)
+    years = []
+    for entry in entries:
+        year = entry['date'][:4]
+        if not years or years[-1][0] != year:
+            years.append((year, []))
+        years[-1][1].append(entry)
+    return years
+
+
 @app.route('/about')
 def about():
     return render_template('about.html',
+                         timeline=build_about_timeline(load_projects(), load_about_milestones()),
+                         stats=get_quick_stats(),
                          active_page='about',
                          page_id='about-page')
 
@@ -1173,6 +1204,30 @@ def now_building():
         return jsonify({'error': 'unavailable'}), 502
     with _now_lock:
         _now_cache.update(at=now, data=data)
+    return jsonify(data)
+
+
+# ============================================
+# ABOUT PAGE LIVE DATA (Lichess, Letterboxd, GitHub)
+# ============================================
+ABOUT_LIVE_CACHE_SECONDS = 3600
+_about_live_cache = {'at': 0.0, 'data': None}
+_about_live_lock = threading.Lock()
+
+
+@app.route('/api/about-live')
+def about_live_data():
+    now = time.time()
+    with _about_live_lock:
+        cached = _about_live_cache['data']
+        if cached and now - _about_live_cache['at'] < ABOUT_LIVE_CACHE_SECONDS:
+            return jsonify(cached)
+    data = about_live.fetch_about_live()
+    if cached:  # keep the last good value for any source that just failed
+        data = {k: v if v is not None else cached.get(k) for k, v in data.items()}
+    if any(v is not None for v in data.values()):
+        with _about_live_lock:
+            _about_live_cache.update(at=now, data=data)
     return jsonify(data)
 
 

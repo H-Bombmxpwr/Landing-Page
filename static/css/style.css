@@ -1780,6 +1780,24 @@ input:focus, .select:focus, .num:focus{
 
 .detail-lichess-section, .detail-gallery-section { padding: 26px 28px; }
 .lichess-embed-container { display: flex; justify-content: center; }
+/* window-framed Lichess board (lichess-embed.js), shared by Clarice + About */
+.lichess-frame{
+  width: 100%;
+  max-width: 600px;
+  margin: 0;
+  border: 1px solid var(--border-strong);
+  background: var(--glass);
+}
+.lichess-frame .portrait-file { color: var(--muted); text-decoration: none; }
+.lichess-frame .portrait-file:hover { color: var(--accent); }
+.lichess-frame .portrait-visits { color: var(--accent); }
+.lichess-frame-board{
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 2;   /* board + move list side by side */
+  border: 0;
+  background: transparent;
+}
 .lichess-loading{
   color: var(--muted);
   font-family: var(--mono);
@@ -3139,3 +3157,185 @@ html.lab-locked .container { z-index: 1001; }
   100% { transform: translate(0, 0); }
 }
 @media (prefers-reduced-motion: reduce) { .live-frame.is-glitching { animation: none; } }
+
+/* ---------- about page: terminal intro, live stats, live cards, timeline -- */
+.about-cmd{
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  color: var(--text);
+  margin: 0 0 10px;
+}
+.about-prompt { color: var(--accent); margin-right: 0.4ch; }
+.about-hero { margin-bottom: 24px; }
+.about-term .about-out { margin-bottom: 16px; }
+.about-term .about-out:last-child { margin-bottom: 0; }
+.about-term .about-title { margin-top: 2px; }
+/* while typing, outputs keep their space but stay invisible until reached */
+.about-term.is-typing > :not(.is-shown) { visibility: hidden; }
+
+.about-stats .about-cmd { margin-bottom: 14px; }
+.about-stats-grid{
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 0;
+  margin: 0;
+  border-top: 1px solid var(--border);
+  border-left: 1px solid var(--border);
+}
+.about-stat{
+  padding: 12px 14px;
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  font-family: var(--mono);
+  min-width: 0;
+}
+.about-stat[hidden] { display: none; }
+.about-stat dt { font-size: 0.68rem; color: var(--muted); text-transform: lowercase; }
+.about-stat dd{
+  margin: 4px 0 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--accent);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.about-stat-sub{
+  display: block;
+  font-size: 0.68rem;
+  color: var(--dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.about-live-cards{
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  align-items: start;
+  gap: 24px;
+  margin: 0 0 24px;
+}
+.about-live-cards:not(:has(.about-card:not([hidden]))) { display: none; }
+.about-live-cards:has(> [hidden]) { grid-template-columns: minmax(0, 1fr); }
+.about-live-cards > .page-panel { margin: 0; }
+.about-card[hidden] { display: none; }
+.about-lichess-rating{
+  font-family: var(--mono);
+  font-size: 2.2rem;
+  font-weight: 700;
+  color: var(--text-strong);
+  margin: 8px 0 0;
+  line-height: 1.1;
+}
+.about-lichess-speed { font-size: 0.8rem; font-weight: 500; color: var(--accent); }
+.about-lichess-ratings { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 22px; }
+.about-lichess-rating[hidden] { display: none; }
+.about-lichess-rating-alt { font-size: 1.3rem; color: var(--muted); }
+.about-lichess-embed { margin-top: 14px; }
+.about-lichess-embed .lichess-frame-board { aspect-ratio: 10 / 11; }   /* narrow card: board + controls */
+.about-lichess-embed[hidden] { display: none; }
+.about-card-sub { font-family: var(--mono); font-size: 0.75rem; color: var(--muted); margin: 4px 0 14px; }
+.about-lichess-last { font-family: var(--mono); font-size: 0.75rem; color: var(--muted); margin: 0; line-height: 1.6; }
+.about-lichess-label { color: var(--dim); }
+.about-result { font-weight: 700; text-transform: uppercase; }
+.about-result-win { color: var(--accent); }
+.about-result-loss { color: var(--red); }
+.about-result-draw { color: var(--text); }
+
+.about-card-more{ float: right; font-size: 0.72rem; }
+.about-card-more i { font-size: 0.75em; }
+.about-films{
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+.about-film{
+  display: grid;
+  gap: 4px;
+  color: var(--text);
+  text-decoration: none;
+  font-family: var(--mono);
+}
+.about-film:hover { text-decoration: none; }
+.about-film-poster{
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border: 1px solid var(--border);
+  transition: border-color 0.15s var(--ease);
+}
+.about-film:hover .about-film-poster { border-color: var(--accent); }
+.about-film-title{
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--text-strong);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.about-film-meta { font-size: 0.68rem; color: var(--muted); }
+.about-film-stars { color: var(--accent); letter-spacing: 0.05em; }
+
+.about-timeline .section-intro { margin-bottom: 18px; }
+.about-timeline .group-title { font-size: 0.95rem; margin-bottom: 10px; }
+.about-timeline .timeline-item { padding-bottom: 8px; }
+.about-timeline .timeline-date { top: 8px; }
+.about-timeline .timeline-dot { top: 12px; }
+.about-tl-row{
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 10px;
+  border: 1px solid transparent;
+  color: inherit;
+  text-decoration: none;
+}
+a.about-tl-row:hover { border-color: var(--border-strong); text-decoration: none; }
+a.about-tl-row:hover .timeline-title { color: var(--accent); }
+.about-tl-row .timeline-title { font-size: 0.85rem; font-weight: 500; }
+.about-tl-degree .about-tl-row { border-color: var(--border-strong); background: var(--surface-2); }
+.about-tl-degree .timeline-title { font-weight: 700; }
+.about-tl-degree .timeline-dot { background: var(--accent); }
+.about-tl-icon { color: var(--accent); display: inline-flex; }
+.about-tl-icon .brand-icon { height: 1.1em; width: auto; }
+
+@media (max-width: 900px){
+  .about-live-cards { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px){
+  .about-films { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* about: one-line profile (location + interest chips) */
+.about-profile .about-cmd { margin-bottom: 12px; }
+.about-chips{
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.about-chip{
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  color: var(--text);
+  text-decoration: none;
+  transition: border-color 0.15s var(--ease), color 0.15s var(--ease);
+}
+.about-chip i { color: var(--accent); font-size: 0.85em; }
+a.about-chip:hover { border-color: var(--accent); color: var(--accent-bright); text-decoration: none; }
+.about-chip-place { border-color: var(--border-strong); color: var(--text-strong); }
+.about-chip-place.dc-fireworks { cursor: pointer; }
+.about-chip .location-flag { height: 0.9em; width: auto; }
+.about-chips-sep { color: var(--dim); padding: 0 2px; }

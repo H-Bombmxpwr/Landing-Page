@@ -169,5 +169,6 @@
   "lichessUser": {{ (project.lichessUser or '') | tojson }}
 }
 </script>
+<script src="{{ url_for('static', filename='js/lichess-embed.js') }}"></script>
 <script src="{{ url_for('static', filename='js/project-detail.js') }}"></script>
 {% endblock %}
