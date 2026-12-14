@@ -82,3 +82,11 @@ redeploys.
 by Nicholas Carlini is vendored under GPL-3.0 in `static/vendor/doom-clone/`
 and embedded through an iframe. The rest of the site is not covered by
 that license.
+
+## License
+
+The source code is released under the [MIT License](LICENSE). Personal
+content is not: photos and images, documents, written project
+descriptions and page text, and the site's name and icon are all rights
+reserved. Third-party code in `static/vendor/` keeps its own license.
+See [LICENSE](LICENSE) for details.
