@@ -3065,11 +3065,6 @@ html.lab-locked .container { z-index: 1001; }
 .hero-now-commit:hover, .hero-now-project:hover { color: var(--accent-bright); }
 .hero-now-sep { white-space: pre; }
 
-/* social icons beside the hero buttons */
-.hero-social { display: inline-flex; align-items: center; gap: 14px; margin-left: 6px; }
-.hero-social a { color: var(--muted); font-size: 1.25rem; }
-.hero-social a:hover { color: var(--accent); }
-
 /* Featured: three cards side by side */
 .featured-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .featured-card { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
