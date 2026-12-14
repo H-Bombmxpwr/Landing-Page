@@ -233,6 +233,16 @@ if (C) {
   selProg.addEventListener("change", () => { prog = Number(selProg.value); reset(); go = true; api.poke(); });
   inSpeed.addEventListener("input", () => { speed = Number(inSpeed.value); api.poke(); });
 }
+// labels: a tag on each part, toggled from the control bar and remembered
+const btnLabels = C && C.querySelector('[data-lc="labels"]');
+const LABEL_KEY = "lc3-labels";
+function showLabels(on) {
+  root.toggleAttribute("data-labels", on);
+  if (btnLabels) { btnLabels.setAttribute("aria-pressed", on ? "true" : "false"); btnLabels.textContent = on ? "◉ labels" : "○ labels"; }
+  try { localStorage.setItem(LABEL_KEY, on ? "1" : "0"); } catch (e) {}
+}
+if (btnLabels) btnLabels.addEventListener("click", () => { api.poke(); showLabels(!root.hasAttribute("data-labels")); });
+try { if (localStorage.getItem(LABEL_KEY) === "1") showLabels(true); } catch (e) {}
 // reduced motion: run ahead to a moment with a few words on the tape, and hold
 if (api.still) for (let i = 0; i < 4000 && m.n < 6; i++) advance(0.05);
 draw();

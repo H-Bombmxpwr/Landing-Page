@@ -104,3 +104,38 @@ export function materialCss(fig, mats) {
   }
   return rules.join("\n");
 }
+
+// ---- labels layer ---------------------------------------------------------------
+// The "labels" toggle in a figure's control bar shows this layer: a tag on each
+// part, saying what it is or does. A tag is a dot on the part, a leader, and a
+// pill placed by hand in screen space (an offset from the part) so it doesn't
+// cover what it names. Drawn last, above everything, and never catches the
+// pointer. The live code toggles data-labels on the figure (see labelCss).
+export function labelKit(at) {
+  const out = [];
+  const CW = 4.35, FS = 7.2; // mono glyph width at font-size FS (svg units)
+  const f = (v) => v.toFixed(1);
+  function pill(tx, ty, text, anchor = "middle", head = false) {
+    const cls = head ? " fig-lbl-head" : "";
+    const w = text.length * CW + 6, h = FS + 4;
+    const x0 = anchor === "middle" ? tx - w / 2 : anchor === "end" ? tx - w : tx;
+    const xt = anchor === "middle" ? tx : anchor === "end" ? tx - 3 : tx + 3;
+    out.push(`<rect class="fig-lbl-bg${cls}" x="${f(x0)}" y="${f(ty - h / 2)}" width="${f(w)}" height="${f(h)}" rx="2"/><text class="fig-lbl${cls}" x="${f(xt)}" y="${f(ty + FS * 0.36)}" text-anchor="${anchor}">${text}</text>`);
+  }
+  // tag(part in plan, screen offset to the pill, text, anchor of the text)
+  function tag(p, [ox, oy], text, anchor = "middle", head = false) {
+    const [ax, ay] = at(p);
+    out.push(`<path class="fig-lbl-lead" d="M${f(ax)} ${f(ay)}L${f(ax + ox)} ${f(ay + oy)}"/><circle class="fig-lbl-dot" cx="${f(ax)}" cy="${f(ay)}" r="1.4"/>`);
+    pill(ax + ox, ay + oy, text, anchor, head);
+  }
+  const svg = () => `<g class="fig-labels" aria-hidden="true">${out.join("")}</g>`;
+  return { tag, pill, svg };
+}
+export const labelCss = (fig) => `
+[data-fig="${fig}"] .fig-labels{pointer-events:none;opacity:0;visibility:hidden;transition:opacity .2s,visibility 0s .2s}
+[data-fig="${fig}"][data-labels] .fig-labels{opacity:1;visibility:visible;transition:opacity .2s}
+[data-fig="${fig}"] .fig-lbl{fill:#eef3ec;font-family:var(--anatomy-mono);font-size:7.2px;letter-spacing:0}
+[data-fig="${fig}"] .fig-lbl.fig-lbl-head{fill:var(--anatomy-lit);font-weight:600}
+[data-fig="${fig}"] .fig-lbl-bg{fill:rgba(8,11,14,.9);stroke:color-mix(in srgb,var(--anatomy-lit) 55%,transparent);stroke-width:.6}
+[data-fig="${fig}"] .fig-lbl-lead{fill:none;stroke:var(--anatomy-lit);stroke-width:.7;opacity:.85}
+[data-fig="${fig}"] .fig-lbl-dot{fill:var(--anatomy-lit);stroke:#080b0e;stroke-width:.6}`;

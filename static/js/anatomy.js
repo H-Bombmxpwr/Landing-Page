@@ -1616,12 +1616,12 @@ return {
 };
 }),
 "mixer": (function (root, api) {
-const D = {"P":{"origin":[301.1503428172251,225.81959260658638],"scale":1.1179541646829738,"azimuth":66,"elevation":43},"TOP":22,"CH_X":[-54,-18,18,54],"FADER":{"y0":22,"y1":74},"XF":{"y":92,"x0":-44,"x1":44},"LED_DB":[-30,-24,-20,-16,-13,-10,-8,-6,-4,-2,0,2],"JOG":{"y":-40,"r":27,"dx":[4,-4]},"PITCH":{"y0":-64,"y1":-16,"dx":[-33,33]},"JZ":26.599999999999998,"DECK_X":[-121,121],"knobs":{"gain0":{"id":"gain0","x":-54,"y":-84,"r":3.6,"z":28,"value":0.5},"hi0":{"id":"hi0","x":-54,"y":-67,"r":4,"z":28,"value":0.5},"mid0":{"id":"mid0","x":-54,"y":-50,"r":4,"z":28,"value":0.5},"low0":{"id":"low0","x":-54,"y":-33,"r":4,"z":28,"value":0.5},"flt0":{"id":"flt0","x":-54,"y":-13,"r":5,"z":29,"value":0.5},"gain1":{"id":"gain1","x":-18,"y":-84,"r":3.6,"z":28,"value":0.5},"hi1":{"id":"hi1","x":-18,"y":-67,"r":4,"z":28,"value":0.5},"mid1":{"id":"mid1","x":-18,"y":-50,"r":4,"z":28,"value":0.5},"low1":{"id":"low1","x":-18,"y":-33,"r":4,"z":28,"value":0.5},"flt1":{"id":"flt1","x":-18,"y":-13,"r":5,"z":29,"value":0.5},"gain2":{"id":"gain2","x":18,"y":-84,"r":3.6,"z":28,"value":0.5},"hi2":{"id":"hi2","x":18,"y":-67,"r":4,"z":28,"value":0.5},"mid2":{"id":"mid2","x":18,"y":-50,"r":4,"z":28,"value":0.5},"low2":{"id":"low2","x":18,"y":-33,"r":4,"z":28,"value":0.5},"flt2":{"id":"flt2","x":18,"y":-13,"r":5,"z":29,"value":0.5},"gain3":{"id":"gain3","x":54,"y":-84,"r":3.6,"z":28,"value":0.5},"hi3":{"id":"hi3","x":54,"y":-67,"r":4,"z":28,"value":0.5},"mid3":{"id":"mid3","x":54,"y":-50,"r":4,"z":28,"value":0.5},"low3":{"id":"low3","x":54,"y":-33,"r":4,"z":28,"value":0.5},"flt3":{"id":"flt3","x":54,"y":-13,"r":5,"z":29,"value":0.5},"master":{"id":"master","x":-145,"y":-84,"r":3.6,"z":28,"value":0.6},"fx0":{"id":"fx0","x":-127,"y":-84,"r":4.199999999999999,"z":28,"value":0.45},"load0":{"id":"load0","x":-137,"y":87,"r":4,"z":28,"value":0.5},"cuevol":{"id":"cuevol","x":-101,"y":87,"r":3.6,"z":28,"value":0.5},"booth":{"id":"booth","x":145,"y":-84,"r":3.6,"z":28,"value":0.62},"fx1":{"id":"fx1","x":127,"y":-84,"r":4.199999999999999,"z":28,"value":0.45},"load1":{"id":"load1","x":137,"y":87,"r":4,"z":28,"value":0.5},"cuemix":{"id":"cuemix","x":101,"y":87,"r":3.6,"z":28,"value":0.5}}};
+const D = {"P":{"origin":[301.1503428172251,225.81959260658638],"scale":1.1179541646829738,"azimuth":66,"elevation":43},"TOP":22,"CH_X":[-30,30],"FADER":{"y0":22,"y1":74},"XF":{"y":92,"x0":-44,"x1":44},"LED_DB":[-30,-24,-20,-16,-13,-10,-8,-6,-4,-2,0,2],"JOG":{"y":-40,"r":27,"dx":[4,-4]},"PITCH":{"y0":-64,"y1":-16,"dx":[-33,33]},"JZ":26.599999999999998,"DECK_X":[-121,121],"knobs":{"gain0":{"id":"gain0","x":-30,"y":-84,"r":3.6,"z":28,"value":0.5},"hi0":{"id":"hi0","x":-30,"y":-67,"r":4,"z":28,"value":0.5},"mid0":{"id":"mid0","x":-30,"y":-50,"r":4,"z":28,"value":0.5},"low0":{"id":"low0","x":-30,"y":-33,"r":4,"z":28,"value":0.5},"flt0":{"id":"flt0","x":-30,"y":-13,"r":5,"z":29,"value":0.5},"gain1":{"id":"gain1","x":30,"y":-84,"r":3.6,"z":28,"value":0.5},"hi1":{"id":"hi1","x":30,"y":-67,"r":4,"z":28,"value":0.5},"mid1":{"id":"mid1","x":30,"y":-50,"r":4,"z":28,"value":0.5},"low1":{"id":"low1","x":30,"y":-33,"r":4,"z":28,"value":0.5},"flt1":{"id":"flt1","x":30,"y":-13,"r":5,"z":29,"value":0.5},"master":{"id":"master","x":-145,"y":-84,"r":3.6,"z":28,"value":0.6},"fx0":{"id":"fx0","x":-127,"y":-84,"r":4.199999999999999,"z":28,"value":0.45},"load0":{"id":"load0","x":-137,"y":87,"r":4,"z":28,"value":0.5},"cuevol":{"id":"cuevol","x":-101,"y":87,"r":3.6,"z":28,"value":0.5},"booth":{"id":"booth","x":145,"y":-84,"r":3.6,"z":28,"value":0.62},"fx1":{"id":"fx1","x":127,"y":-84,"r":4.199999999999999,"z":28,"value":0.45},"load1":{"id":"load1","x":137,"y":87,"r":4,"z":28,"value":0.5},"cuemix":{"id":"cuemix","x":101,"y":87,"r":3.6,"z":28,"value":0.5}}};
 const P = D.P;
 const $ = (s) => root.querySelector(s);
 const $$ = (s) => Array.from(root.querySelectorAll(s));
-const leds = [0, 1, 2, 3].map((c) => Array.from({ length: 12 }, (_, n) => $('[data-led="' + c + "-" + n + '"]')));
-const faderEls = [0, 1, 2, 3].map((c) => $('[data-fader="' + c + '"]'));
+const leds = [0, 1].map((c) => Array.from({ length: 12 }, (_, n) => $('[data-led="' + c + "-" + n + '"]')));
+const faderEls = [0, 1].map((c) => $('[data-fader="' + c + '"]'));
 const xfEl = $('[data-part="xfader"]');
 const pads = [0, 1].map((d) => $$('[data-pad][data-id="' + d + '"]'));
 const knobEls = {};
@@ -1642,20 +1642,19 @@ const nowEls = C ? [C.querySelector('[data-mx="a"]'), C.querySelector('[data-mx=
 // ---- control state -----------------------------------------------------------
 const val = {};
 for (const id in D.knobs) val[id] = D.knobs[id].value;
-const faders = [0.8, 0.85, 0.85, 0.8];
+const faders = [0.85, 0.85];
 let xf = 0, master = val.master;
 const W0 = (2 * Math.PI * 100) / 3 / 60; // 33 1/3 rpm in rad/s
 const decks = [0, 1].map((d) => ({
-  ch: d + 1, song: null, buf: null, src: null, playing: false, loading: false,
+  ch: d, song: null, buf: null, src: null, playing: false, loading: false,
   p0: 0, t0: 0, rate: 1, pitch: 0, nudge: 0, touched: false, jogVel: 0, jogAcc: 0, angle: 0,
   echo: false, nodes: null, level: 0,
 }));
-// deck A is channel 2 and deck B channel 3 (strips are laid out 3-1-2-4 style)
-decks[0].ch = 1; decks[1].ch = 2;
+// deck A plays through channel 1 (left strip), deck B through channel 2
 
 // ---- audio -------------------------------------------------------------------
 let ctx = null, out = null, selected = false, started = false, frame = 0, prev = 0, running = false, lyrics = null;
-const levels = [0, 0, 0, 0];
+const levels = [0, 0];
 const dbOf = (g) => (g > 1e-6 ? 20 * Math.log10(g) : -120);
 const eqDb = (v) => (v < 0.5 ? -26 + 52 * v : (v - 0.5) * 12);
 const trimDb = (v) => (v - 0.5) * 24;
@@ -1951,11 +1950,11 @@ function showLabels(on) {
 if (btnLabels) btnLabels.addEventListener("click", () => { api.poke(); showLabels(!root.hasAttribute("data-labels")); });
 try { if (localStorage.getItem(LABEL_KEY) === "1") showLabels(true); } catch (e) {}
 // and a hover tooltip on each one, saying what it does and how to work it
-const DECK_OF = { 1: "deck A", 2: "deck B" };
+const DECK_OF = { 0: "deck A", 1: "deck B" };
 function helpFor(kind, id) {
   if (kind === "knob") {
     const c = +id.slice(-1), part = id.replace(/[0-9]+$/, "");
-    const strip = DECK_OF[c] ? " (" + DECK_OF[c] + ")" : " (spare channel, no deck on it)";
+    const strip = DECK_OF[c] ? " (" + DECK_OF[c] + ")" : "";
     const H = {
       gain: "Gain: input level" + strip,
       hi: "High EQ: turn left to cut the treble, right to boost" + strip,
@@ -1969,7 +1968,7 @@ function helpFor(kind, id) {
   }
   const deck = " (deck " + (id === "1" ? "B" : "A") + ")";
   return {
-    fader: "Channel volume" + (DECK_OF[+id] ? " (" + DECK_OF[+id] + ")" : " (spare channel)") + " · drag",
+    fader: "Channel volume" + (DECK_OF[+id] ? " (" + DECK_OF[+id] + ")" : "") + " · drag",
     xf: "Crossfader: slide left for deck A, right for deck B",
     pitch: "Pitch: speed the song up or down by up to 8%" + deck + " · double-click to zero",
     jog: "Jog wheel" + deck + ": drag to scratch, scroll to nudge the tempo",
@@ -1989,7 +1988,7 @@ $$("[data-ctl]").forEach((el) => {
 });
 
 // ---- drawing -----------------------------------------------------------------
-const shown = { leds: [-1, -1, -1, -1] };
+const shown = { leds: [-1, -1] };
 const ptr = (kn, v) => { const a = ((-150 + 300 * v) * Math.PI) / 180; return lineOnTop([kn.x + Math.sin(a) * 1.2, kn.y - Math.cos(a) * 1.2], [kn.x + Math.sin(a) * kn.r, kn.y - Math.cos(a) * kn.r], kn.z, P); };
 function drawKnob(id) { if (knobEls[id]) knobEls[id].setAttribute("d", ptr(D.knobs[id], val[id])); }
 function jogCentre(i) { return [D.DECK_X[i] + D.JOG.dx[i], D.JOG.y]; }
@@ -2025,7 +2024,7 @@ function draw(dt) {
     pads[i].forEach((p) => p.toggleAttribute("data-on", Number(p.getAttribute("data-pad")) === seg));
   });
   // meters: real peak level of each deck after the crossfader (incl. echo)
-  for (let c = 0; c < 4; c++) {
+  for (let c = 0; c < 2; c++) {
     const d = decks.find((x) => x.ch === c);
     let peak = 0;
     if (d && d.nodes && ctx && ctx.state === "running") {
@@ -2040,7 +2039,7 @@ function draw(dt) {
 }
 const mmss = (s) => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
 function say() {
-  if (!started && !decks.some((d) => d.buf)) { api.say(selected ? "press ▶ play to load two songs from the lyrics page" : "two decks, four channels"); return; }
+  if (!started && !decks.some((d) => d.buf)) { api.say(selected ? "press ▶ play to load two songs from the lyrics page" : "two decks, two channels"); return; }
   const deckText = (d, i) => (i ? "B " : "A ") + (d.loading ? "loading" : d.playing ? "▶ " + mmss(posOf(d)) : "❚❚") + (d.pitch ? " " + (d.pitch > 0 ? "+" : "") + (d.pitch * 100).toFixed(1) + "%" : "") + (d.echo ? " echo" : "");
   const g = xfGains(xf);
   api.say(decks.map(deckText).join(" · ") + " · xfader " + Math.round(xf * 100) + "% (A " + dbOf(g[0]).toFixed(1).replace("-120.0", "-inf") + " / B " + dbOf(g[1]).toFixed(1).replace("-120.0", "-inf") + " dB)");
@@ -2375,6 +2374,16 @@ if (C) {
   selProg.addEventListener("change", () => { prog = Number(selProg.value); reset(); go = true; api.poke(); });
   inSpeed.addEventListener("input", () => { speed = Number(inSpeed.value); api.poke(); });
 }
+// labels: a tag on each part, toggled from the control bar and remembered
+const btnLabels = C && C.querySelector('[data-lc="labels"]');
+const LABEL_KEY = "lc3-labels";
+function showLabels(on) {
+  root.toggleAttribute("data-labels", on);
+  if (btnLabels) { btnLabels.setAttribute("aria-pressed", on ? "true" : "false"); btnLabels.textContent = on ? "◉ labels" : "○ labels"; }
+  try { localStorage.setItem(LABEL_KEY, on ? "1" : "0"); } catch (e) {}
+}
+if (btnLabels) btnLabels.addEventListener("click", () => { api.poke(); showLabels(!root.hasAttribute("data-labels")); });
+try { if (localStorage.getItem(LABEL_KEY) === "1") showLabels(true); } catch (e) {}
 // reduced motion: run ahead to a moment with a few words on the tape, and hold
 if (api.still) for (let i = 0; i < 4000 && m.n < 6; i++) advance(0.05);
 draw();

@@ -5,7 +5,7 @@
 // table, so the tape shuttles between the code and the table like a Turing
 // machine's head; every lamp and hole is the machine's actual state.
 import { readFileSync } from "node:fs";
-import { k, G, WIDTH, HEIGHT, tools, benchPlate, figure, mat, materialCss, BENCH, REAL } from "./common.mjs";
+import { k, G, WIDTH, HEIGHT, tools, benchPlate, figure, mat, materialCss, labelKit, labelCss, BENCH, REAL } from "./common.mjs";
 
 // ---- a tiny assembler for the program on the tape ---------------------------------
 const reg = (r) => Number(r.slice(1));
@@ -224,12 +224,31 @@ export function build() {
     return mat("head", ...out);
   }
 
+  // ---- labels (toggled by the "labels" button; see labelKit in common.mjs) ----
+  // Pills for the upper panel sit on the cabinet's top surface; pills for the
+  // switches and the tape sit in a row under the bench, so none covers a part.
+  function labels() {
+    const { tag, svg } = labelKit(at);
+    const onTop = (u) => at([u, CAB.y + CAB.d / 2, TOPZ]);
+    const below = (u) => { const [x, y] = at([u, PLATE.y + PLATE.d, -15]); return [x, y + 13]; };
+    const to = (part, [tx, ty]) => { const [ax, ay] = at(part); return [tx - ax, ty - ay]; };
+    const T = (part, target, text, head = false) => tag(part, to(part, target), text, "middle", head);
+    T([colU(5), FRONT, rowZ(0)], onTop(-62), "PC · IR · R0–R7 LAMPS", true);
+    T([68, FRONT, rowZ(1)], onTop(50), "NZP FLAGS");
+    T([107, FRONT, rowZ(0)], onTop(112), "RUN · HALT");
+    T([colU(9), FRONT + 2.6, 60], below(-44), "SWITCH REGISTER");
+    T([-60, FRONT, TAPE.z], below(-112), "PAPER TAPE MEMORY", true);
+    T([0, FRONT + 3.5, TAPE.z + TAPE.half + 5], below(22), "READ/WRITE HEAD");
+    T([74, FRONT + 2.6, 60], below(96), "LOAD · RUN · STEP");
+    return svg();
+  }
+
   const tapeClip = `<clipPath id="lc-tape"><rect x="${TAPE.u0}" y="${-(TAPE.z + TAPE.half)}" width="${TAPE.u1 - TAPE.u0}" height="${2 * TAPE.half}"/></clipPath>`;
   const tape = `<g transform="${face(FRONT + 0.4)}">${tapeClip}<g clip-path="url(#lc-tape)"><rect class="lc-tape" x="${TAPE.u0}" y="${-(TAPE.z + TAPE.half)}" width="${TAPE.u1 - TAPE.u0}" height="${2 * TAPE.half}"/><path data-part="holes" class="lc-holes" d=""/><path data-part="cells" class="iso-line" data-tone="faint" d=""/></g><path class="iso-line" data-tone="lo" d="M${TAPE.u0} ${-(TAPE.z + TAPE.half)}H${TAPE.u1}M${TAPE.u0} ${-(TAPE.z - TAPE.half)}H${TAPE.u1}"/></g>`;
 
   const svg = figure(
     "An LC-3 computer built as a front-panel machine on a bench: rows of lamps show the PC, the instruction register and registers R0 to R7 bit by bit, with N, Z and P flags; a row of toggles holds the start address x3000; below, a punched paper tape holding memory runs between two reels under a read and write head. It runs a program that computes Fibonacci numbers and punches each one onto the tape.",
-    [benchPlate(P, PLATE, { h: 10 }), cabinet(), lamps(), tape, tapeBand(), reel(0), reel(1), head(), toggles()],
+    [benchPlate(P, PLATE, { h: 10 }), cabinet(), lamps(), tape, tapeBand(), reel(0), reel(1), head(), toggles(), labels()],
   );
 
   const DATA = { P, ORIGIN, PROGRAMS, TAPE, CHANNELS, SPROCKET, PACK_R, FRONT, ROWS: ROWS.length };
@@ -250,6 +269,7 @@ export function build() {
 [data-fig="lc3"] .lc-lamp{stroke:transparent;stroke-width:5px}
 [data-fig="lc3"] .lc-lamp:hover{stroke:color-mix(in srgb,var(--anatomy-hi) 30%,transparent)}
 [data-fig="lc3"] .lc-panel{fill:none;stroke:none}
+${labelCss("lc3")}
 ${materialCss("lc3", {
   ...BENCH,
   cab: { base: "#2a5b8c", top: "#336aa0" }, // blue powder-coated steel
@@ -280,6 +300,6 @@ ${REAL} [data-fig="lc3"] [data-part="cells"]{stroke:#b49c55}
     svg,
     css,
     live,
-    controls: `<button type="button" class="lab-btn" data-lc="run" aria-pressed="true">run</button><button type="button" class="lab-btn" data-lc="step">step</button><button type="button" class="lab-btn" data-lc="reset">reset</button><button type="button" class="lab-btn" data-sound>♪ sound on</button><select data-lc="prog" aria-label="Program">${PROGRAMS.map((p, i) => `<option value="${i}">${p.name}</option>`).join("")}</select><label>speed <input type="range" data-lc="speed" min="0" max="1" step="0.01" value="0.45" aria-label="Clock speed"></label>`,
+    controls: `<button type="button" class="lab-btn" data-lc="run" aria-pressed="true">run</button><button type="button" class="lab-btn" data-lc="step">step</button><button type="button" class="lab-btn" data-lc="reset">reset</button><button type="button" class="lab-btn" data-sound>♪ sound on</button><select data-lc="prog" aria-label="Program">${PROGRAMS.map((p, i) => `<option value="${i}">${p.name}</option>`).join("")}</select><label>speed <input type="range" data-lc="speed" min="0" max="1" step="0.01" value="0.45" aria-label="Clock speed"></label><button type="button" class="lab-btn" data-lc="labels" aria-pressed="false" title="Show what each part is">○ labels</button>`,
   };
 }
