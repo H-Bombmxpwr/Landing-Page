@@ -64,11 +64,16 @@ ready_</aside>
                 <a href="{{ url_for('index') }}" class="brand-link" aria-label="Home">
                     <span class="brand-prompt">~/</span><h1 class="brand">Hunter</h1><span class="brand-caret">_</span>
                 </a>
-                {% if show_resume %}
-                <a href="{{ url_for('static', filename='files/resume.pdf') }}" class="resume-btn" target="_blank" download>
-                    <i class="fas fa-file-pdf"></i> Resume
-                </a>
-                {% endif %}
+                <div class="header-actions">
+                    <a href="{{ url_for('about') }}#contact" class="resume-btn">
+                        <i class="fas fa-envelope"></i> Contact
+                    </a>
+                    {% if show_resume %}
+                    <a href="{{ url_for('static', filename='files/resume.pdf') }}" class="resume-btn" target="_blank" download>
+                        <i class="fas fa-file-pdf"></i> Resume
+                    </a>
+                    {% endif %}
+                </div>
             </div>
         </header>
 

@@ -1322,6 +1322,41 @@ input:focus, .select:focus, .num:focus{
 }
 
 .social-section .section-intro { margin-bottom: 18px; }
+
+/* contact form (about page) */
+.header-actions { display: flex; align-items: center; gap: 10px; }
+.contact-section { scroll-margin-top: 16px; }
+.contact-section .section-intro { margin-bottom: 18px; }
+.contact-lede { margin: 8px 0 0; color: var(--muted); font-size: 0.88rem; max-width: 60ch; }
+.contact-form { display: grid; gap: 14px; max-width: 760px; }
+.contact-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.contact-field { display: grid; gap: 6px; font-size: 0.75rem; color: var(--muted); }
+.contact-field span::before { content: "> "; color: var(--accent); }
+.contact-field input,
+.contact-field textarea{
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  color: var(--text);
+  padding: 0.55rem 0.65rem;
+  border-radius: 0;
+  font-family: var(--mono);
+  font-size: 0.9rem;
+  outline: none;
+  transition: border-color 0.15s var(--ease);
+}
+.contact-field textarea { resize: vertical; min-height: 120px; line-height: 1.5; }
+.contact-field input:focus,
+.contact-field textarea:focus { border-color: var(--accent); }
+.contact-trap { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.contact-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+.contact-status { margin: 0; font-size: 0.82rem; color: var(--accent); }
+.contact-status.is-error { color: #ff7b72; }
+@media (max-width: 640px){
+  .contact-row { grid-template-columns: 1fr; }
+  .header-actions .resume-btn { padding: 0.4rem 0.6rem; font-size: 0.75rem; }
+}
 .social-grid{
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1872,11 +1907,78 @@ input:focus, .select:focus, .num:focus{
 .lyric-artist::before { content: "— "; }
 
 /* ---------- 18. lab page ------------------------------------------------ */
-.lab-grid{
+/* Index of sims on the left, the chosen one on stage at the right. */
+.lab-layout{
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: 260px minmax(0, 1fr);
   gap: 24px;
+  align-items: start;
 }
+.lab-index{
+  position: sticky;
+  top: 84px;               /* clears the sticky site header */
+  padding: 0;
+}
+.lab-index ol{
+  list-style: none;
+  margin: 0;
+  padding: 6px 0;
+}
+.lab-index a{
+  display: grid;
+  gap: 2px;
+  padding: 9px 14px 9px 12px;
+  border-left: 2px solid transparent;
+  color: var(--text);
+  text-decoration: none;
+}
+.lab-index a:hover { background: var(--surface-3); }
+.lab-index a[aria-current="page"]{
+  border-left-color: var(--accent);
+  background: var(--surface-3);
+}
+.lab-index-file { font-size: 0.68rem; color: var(--muted); }
+.lab-index a[aria-current="page"] .lab-index-file { color: var(--accent); }
+.lab-index-title { font-size: 0.86rem; font-weight: 600; }
+.lab-index-summary { font-size: 0.72rem; color: var(--muted); line-height: 1.35; }
+.lab-main { min-width: 0; scroll-margin-top: 84px; }
+.lab-main .lab-card[hidden] { display: none; }
+.lab-main .lab-stage { aspect-ratio: 16 / 10; }
+
+.lab-about{
+  padding: 12px 14px 14px;
+  border-top: 1px solid var(--border);
+  font-size: 0.82rem;
+  line-height: 1.6;
+}
+.lab-about p { margin: 0; }
+.lab-related{
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 16px;
+  margin-top: 10px !important;
+  font-size: 0.78rem;
+}
+.lab-related-label { color: var(--muted); }
+.lab-related a { color: var(--accent); text-decoration: none; }
+.lab-related a:hover { color: var(--accent-bright); text-decoration: underline; }
+.lab-related i { font-size: 0.65rem; }
+.lab-card--full .lab-about { display: none; }
+
+/* "try it in the lab" links on a project page */
+.detail-lab{
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 16px;
+  margin-top: 16px;
+  font-size: 0.8rem;
+}
+.detail-lab-label { color: var(--muted); }
+.detail-lab a { color: var(--accent); text-decoration: none; }
+.detail-lab a:hover { color: var(--accent-bright); text-decoration: underline; }
+.detail-lab a i { font-size: 0.65rem; }
 .lab-card{
   display: flex;
   flex-direction: column;
@@ -2464,7 +2566,26 @@ html.lab-locked .container { z-index: 1001; }
   .detail-section { border-right: 0; }
   .detail-section:nth-last-child(-n+1) { border-bottom: 0; }
   .detail-section:not(:nth-last-child(-n+1)) { border-bottom: 1px solid var(--border); }
-  .lab-grid { grid-template-columns: 1fr; }
+  .lab-layout { grid-template-columns: minmax(0, 1fr); }
+  .lab-index { position: static; min-width: 0; }
+  .lab-index ol{
+    display: flex;
+    gap: 0;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    padding: 0;
+  }
+  .lab-index ol::-webkit-scrollbar { display: none; }
+  .lab-main .lab-stage { aspect-ratio: 4 / 3; }
+  .lab-index li { flex: none; scroll-snap-align: start; }
+  .lab-index a{
+    border-left: 0;
+    border-bottom: 2px solid transparent;
+    padding: 8px 12px;
+  }
+  .lab-index a[aria-current="page"] { border-bottom-color: var(--accent); }
+  .lab-index-file, .lab-index-summary { display: none; }
   .psp { grid-template-columns: 1fr; }
   .psp-stage { aspect-ratio: 4 / 3; border-right: 0; border-bottom: 1px solid var(--border); }
   .psp-panel-in { position: static; }

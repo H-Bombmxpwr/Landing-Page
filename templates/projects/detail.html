@@ -68,6 +68,15 @@
                 {% endif %}
             </div>
 
+            {% if lab_links %}
+            <div class="detail-lab">
+                <span class="detail-lab-label"><i class="fas fa-flask"></i> try it in the lab:</span>
+                {% for sim in lab_links %}
+                <a href="{{ url_for('lab', sim_id=sim.id) }}" title="{{ sim.summary }}">{{ sim.title }} <i class="fas fa-arrow-right"></i></a>
+                {% endfor %}
+            </div>
+            {% endif %}
+
             {% for repo in github_repos %}
             <div class="github-stats" data-github-repo="{{ repo.slug }}"{% if repo.label %} data-github-label="{{ repo.label }}"{% endif %} hidden></div>
             {% endfor %}

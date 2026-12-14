@@ -4,7 +4,6 @@
  *   fourier    draw anything; its Fourier transform redraws it with epicycles
  *   lissajous  XY-mode scope; frequency ratio sliders, drag to scrub phase
  *   filter     square/triangle/saw through a simulated RC low/high-pass
- *   sierpinski chaos game: random jumps toward draggable corners
  *   pendulum   RK4 double pendulum with a ghost twin to show chaos
  *   sort       quick/merge/heap/insertion/bubble replayed op by op
  *   mandelbrot endless zoom: auto-dives when idle, hold to steer your own
@@ -13,7 +12,8 @@
  *   parker     Parker Solar Probe in WebGL: parts to click, a live orbit
  *              (the model and renderer live in lab-parker*.js)
  *
- * Every card also gets a fullscreen toggle (see the end of the file).
+ * Every card also gets a fullscreen toggle (see the end of the file). Only
+ * one card is shown at a time, picked from the index (see "boot").
  *
  * Animation only runs while a card is on screen and the tab is visible.
  * Colors are read from the live CSS tokens, so the green/amber toggle in the
@@ -1218,114 +1218,6 @@
     update();
   };
 
-  /* ---------- sierpinski (chaos game) ------------------------------------ */
-
-  /* Start anywhere, pick a random corner, jump part of the way toward it,
-   * plot, repeat. With three corners and a half-way jump the random dots
-   * can only ever land on the Sierpinski triangle. Corners are draggable. */
-  trinkets.sierpinski = function (card) {
-    var canvas = card.querySelector('canvas');
-    var readout = card.querySelector('[data-readout]');
-    var cornersBtn = card.querySelector('[data-action="corners"]');
-    var MAX_POINTS = 90000;
-    var PER_FRAME = 350;
-    // corners -> [fraction of the distance jumped, forbid repeating a corner]
-    var RULES = {
-      3: [0.5, false, 'sierpinski triangle'],
-      4: [0.5, true, 'no corner twice in a row'],
-      5: [0.618, false, 'pentaflake'],
-      6: [0.667, false, 'hexaflake']
-    };
-    var g, corners = [], n = 3, x = 0, y = 0, last = -1, count = 0, accent = '';
-    var drag = -1;
-
-    function place() {
-      corners = [];
-      var cx = g.w / 2;
-      var cy = g.h / 2 + (n === 3 ? g.h * 0.06 : 0);
-      var r = Math.min(g.w, g.h) * (n === 3 ? 0.5 : 0.44);
-      for (var i = 0; i < n; i++) {
-        var a = -Math.PI / 2 + i * TAU / n + (n === 4 ? Math.PI / 4 : 0);
-        corners.push({ x: cx + r * Math.cos(a), y: cy + r * Math.sin(a) });
-      }
-    }
-
-    function restart() {
-      g.ctx.clearRect(0, 0, g.w, g.h);
-      x = g.w / 2; y = g.h / 2;
-      count = 0;
-      last = -1;
-    }
-
-    function setup() {
-      g = fit(canvas);
-      place();
-      restart();
-    }
-
-    function frame() {
-      var c = palette();
-      var ctx = g.ctx;
-      if (c.accent !== accent) { accent = c.accent; restart(); }
-      var rule = RULES[n];
-      if (count < MAX_POINTS && drag < 0) {
-        ctx.fillStyle = c.accent;
-        ctx.globalAlpha = 0.7;
-        for (var i = 0; i < PER_FRAME; i++) {
-          var k = Math.floor(Math.random() * n);
-          if (rule[1] && k === last) continue;
-          last = k;
-          x += (corners[k].x - x) * rule[0];
-          y += (corners[k].y - y) * rule[0];
-          if (count++ > 20) ctx.fillRect(x, y, 1, 1);
-        }
-        ctx.globalAlpha = 1;
-      }
-      ctx.fillStyle = c.bright;
-      corners.forEach(function (p, i) {
-        ctx.fillRect(p.x - 4, p.y - 4, 8, 8);
-        if (i === drag) {
-          ctx.strokeStyle = c.bright;
-          ctx.strokeRect(p.x - 8, p.y - 8, 16, 16);
-        }
-      });
-      readout.textContent = count.toLocaleString() + ' points  ·  ' + n + ' corners, jump ' +
-        Math.round(rule[0] * 100) + '% of the way  ·  ' + rule[2] +
-        '\nevery dot is random; the pattern is not';
-    }
-
-    canvas.addEventListener('pointerdown', function (e) {
-      var p = pointer(e, canvas);
-      drag = -1;
-      corners.forEach(function (q, i) {
-        if (Math.hypot(q.x - p.x, q.y - p.y) < 18) drag = i;
-      });
-      if (drag >= 0) canvas.setPointerCapture(e.pointerId);
-    });
-    canvas.addEventListener('pointermove', function (e) {
-      if (drag < 0) return;
-      var p = pointer(e, canvas);
-      corners[drag].x = Math.max(0, Math.min(g.w, p.x));
-      corners[drag].y = Math.max(0, Math.min(g.h, p.y));
-      restart();
-    });
-    function drop() { drag = -1; }
-    canvas.addEventListener('pointerup', drop);
-    canvas.addEventListener('pointercancel', drop);
-
-    action(card, 'corners', function () {
-      n = n === 6 ? 3 : n + 1;
-      cornersBtn.textContent = n + ' corners';
-      place();
-      restart();
-    });
-    action(card, 'restart', function () { place(); restart(); });
-
-    setup();
-    resizers.push(setup);
-    loop(card, frame);
-  };
-
   /* ---------- double pendulum -------------------------------------------- */
 
   /* Two unit masses on unit arms, integrated with RK4. A ghost copy starts
@@ -1898,6 +1790,7 @@
   function openTrinket(name) {
     var card = document.querySelector('[data-trinket="' + name + '"]');
     if (!card) return false;
+    select(name, true);
     setExpanded(card);
     if (card.requestFullscreen) card.requestFullscreen().catch(function () {});
     return true;
@@ -1921,9 +1814,61 @@
 
   /* ---------- boot -------------------------------------------------------- */
 
-  Array.prototype.forEach.call(cards, function (card) {
-    var init = trinkets[card.getAttribute('data-trinket')];
+  /* One sim is on stage at a time; the index on the left picks it. Each sim
+   * starts the first time it is shown, so hidden ones cost nothing (and never
+   * measure a zero-size canvas). Every sim has its own URL, /lab/<id>. */
+  var started = {};
+  var index = document.querySelectorAll('[data-sim]');
+
+  function startCard(card) {
+    var name = card.getAttribute('data-trinket');
+    if (started[name]) return;
+    started[name] = true;
+    var init = trinkets[name];
     if (init) init(card);
+  }
+
+  function select(name, push) {
+    var card = document.querySelector('[data-trinket="' + name + '"]');
+    if (!card) return;
+    if (expanded && expanded !== card) exitFull();
+    Array.prototype.forEach.call(cards, function (c) { c.hidden = c !== card; });
+    Array.prototype.forEach.call(index, function (a) {
+      if (a.getAttribute('data-sim') === name) a.setAttribute('aria-current', 'page');
+      else a.removeAttribute('aria-current');
+    });
+    if (push) {
+      var link = document.querySelector('[data-sim="' + name + '"]');
+      if (link && link.pathname !== window.location.pathname) {
+        history.pushState({ sim: name }, '', link.pathname);
+      }
+      var title = link && link.querySelector('.lab-index-title');
+      if (title) document.title = title.textContent + ' - Hunter - Lab';
+    }
+    startCard(card);
+    if (card.labWake) card.labWake();
+    refit();
+  }
+
+  Array.prototype.forEach.call(index, function (a) {
+    a.addEventListener('click', function (e) {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+      e.preventDefault();
+      select(a.getAttribute('data-sim'), true);
+      if (window.matchMedia('(max-width: 900px)').matches) {
+        document.querySelector('.lab-main').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
+  });
+
+  window.addEventListener('popstate', function () {
+    var m = /^\/lab\/([\w-]+)\/?$/.exec(window.location.pathname);
+    var name = m ? m[1] : (index[0] && index[0].getAttribute('data-sim'));
+    if (name) select(name, false);
+  });
+
+  Array.prototype.forEach.call(cards, function (card) {
+    if (!card.hidden) startCard(card);
   });
   openFromHash();
 })();

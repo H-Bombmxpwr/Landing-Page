@@ -38,6 +38,97 @@ HOMETOWN_CITY = 'Chicago'
 HOMETOWN_FLAG = 'images/flags/chicago_flag.png'
 
 # ============================================
+# LAB
+# One entry per simulation on /lab, in the order the index lists them. `id`
+# matches the card's data-trinket in templates/lab.html. `related` holds
+# project ids from projects.json; each related project's page links back here.
+# ============================================
+SHOW_PARKER = False  # the Parker Solar Probe model is built but hidden
+
+LAB_SIMS = [
+    {
+        'id': 'parker', 'file': 'parker_solar_probe.anatomy', 'title': 'Parker Solar Probe',
+        'summary': "NASA's sun-diving probe in 3D, part by part.",
+        'about': "A 3D model of NASA's Parker Solar Probe that you can take apart piece by piece. "
+                 "The orbit is a Kepler ellipse fitted to a real perihelion, so the probe is roughly where it is today.",
+        'related': [],
+    },
+    {
+        'id': 'adder', 'file': 'ripple_adder.v', 'title': 'Ripple-carry adder',
+        'summary': 'A 4-bit adder you can watch carry.',
+        'about': "Four full adders chained into a 4-bit ripple-carry adder. Flip the input bits and watch the carry "
+                 "ripple from one stage to the next, then switch views to see the gates and the Verilog behind them.",
+        'related': ['lc3-computer', 'fpga-video-game'],
+    },
+    {
+        'id': 'filter', 'file': 'rc_filter.sim', 'title': 'RC filter',
+        'summary': 'Square, triangle and saw waves through an RC filter.',
+        'about': "A first-order RC filter acting on square, triangle and sawtooth waves. Slide the cutoff and watch the "
+                 "edges round off as a low-pass, or the flat parts sag as a high-pass.",
+        'related': ['flyback-converter', 'boost-converter'],
+    },
+    {
+        'id': 'lissajous', 'file': 'dev/scope1 — x/y', 'title': 'XY oscilloscope',
+        'summary': 'Lissajous figures on a scope in X/Y mode.',
+        'about': "An oscilloscope in X/Y mode with a sine wave on each axis. Whole-number frequency ratios trace closed "
+                 "figures, which is how two signals were compared on a bench scope before frequency counters were common.",
+        'related': ['boost-converter', 'flyback-converter'],
+    },
+    {
+        'id': 'resistor', 'file': 'resistor.bom', 'title': 'Resistor color code',
+        'summary': 'Read the bands, look up a part, or take the quiz.',
+        'about': "The four-band resistor color code, both ways: click the bands to read a value, or type one like 4k7 "
+                 "to get the nearest standard E24 part. Quiz mode is for when you're at the bench without a chart.",
+        'related': ['fpv-drone', 'boost-converter'],
+    },
+    {
+        'id': 'pendulum', 'file': 'double_pendulum.ode', 'title': 'Double pendulum',
+        'summary': 'Chaos, integrated with RK4.',
+        'about': "A double pendulum integrated with fourth-order Runge-Kutta. A ghost copy starts a hair away from the "
+                 "real one, and within seconds the two swing completely apart: sensitive dependence on initial conditions.",
+        'related': ['language-death'],
+    },
+    {
+        'id': 'life', 'file': 'life.c', 'title': 'Game of Life',
+        'summary': "Conway's cellular automaton; draw your own cells.",
+        'about': "Conway's Game of Life: each cell lives or dies by counting its eight neighbors. Dead cells fade out "
+                 "slowly like old CRT phosphor, so you can see where the activity has been.",
+        'related': ['language-death'],
+    },
+    {
+        'id': 'fourier', 'file': 'epicycles.py', 'title': 'Fourier epicycles',
+        'summary': 'Draw anything; spinning circles redraw it.',
+        'about': "Draw anything and a discrete Fourier transform breaks the stroke into spinning circles that redraw it. "
+                 "Fewer circles give a smoother, blurrier copy, the same trade-off as cutting a series short.",
+        'related': ['taylor-series'],
+    },
+    {
+        'id': 'mandelbrot', 'file': 'mandelbrot.glsl', 'title': 'Mandelbrot zoom',
+        'summary': 'An endless dive into the Mandelbrot set.',
+        'about': "An endless zoom into the Mandelbrot set. It keeps going until double-precision floats can no longer "
+                 "tell neighboring pixels apart, about ten trillion times magnification.",
+        'related': [],
+    },
+    {
+        'id': 'sort', 'file': 'sort.cpp', 'title': 'Sorting algorithms',
+        'summary': 'Five sorts replayed one step at a time.',
+        'about': "Quicksort, merge sort, heapsort, insertion sort and bubble sort, replayed one comparison and swap at "
+                 "a time. Running them back to back shows why n log n beats n squared so badly.",
+        'related': ['six-degrees-wikipedia'],
+    },
+]
+
+
+def lab_sims():
+    """The simulations currently on /lab, in index order."""
+    return [s for s in LAB_SIMS if s['id'] != 'parker' or SHOW_PARKER]
+
+
+def lab_sims_for_project(project_id):
+    """Lab simulations that list this project as related."""
+    return [s for s in lab_sims() if project_id in s['related']]
+
+# ============================================
 # VISITOR COUNTER (SQLite-backed)
 # DATA_DIR can be set to a Railway Volume mount path (e.g. /data) for persistence.
 # ============================================
@@ -680,6 +771,7 @@ def project_detail(project_id):
                          hero_wide=project.get('heroWide', is_wide_image(project.get('iconImagePath', ''))),
                          video_id=youtube_id(project.get('videoLink', '')) if project.get('hasVideo') else None,
                          github_repos=project_github_repos(project),
+                         lab_links=lab_sims_for_project(project_id),
                          active_page=category,
                          page_id='project-detail-page')
 
@@ -1115,9 +1207,120 @@ def reset_visitors():
     return jsonify({'status': 'reset', 'visits': 0, 'locations': 0})
 
 
+# ============================================
+# CONTACT FORM (sent through Resend)
+#   RESEND_API_KEY  API key from resend.com
+#   CONTACT_EMAIL   where messages are delivered
+#   CONTACT_FROM    optional sender; must be on a domain verified in Resend.
+#                   Defaults to Resend's test sender, which can only deliver to
+#                   the email address the Resend account was created with.
+# ============================================
+_EMAIL_RE = re.compile(r'^[^@\s<>"]+@[^@\s<>"]+\.[^@\s<>"]+$')
+_contact_hits = {}                 # ip -> recent send timestamps
+_contact_lock = threading.Lock()
+CONTACT_LIMIT = 3                  # messages per IP ...
+CONTACT_WINDOW = 15 * 60           # ... per 15 minutes
+
+
+def _client_ip():
+    forwarded = request.headers.get('X-Forwarded-For', '')
+    return forwarded.split(',')[0].strip() or request.remote_addr or 'unknown'
+
+
+def _contact_allowed(ip):
+    now = time.time()
+    with _contact_lock:
+        for key in [k for k, v in _contact_hits.items() if not v or now - v[-1] > CONTACT_WINDOW]:
+            del _contact_hits[key]
+        recent = [t for t in _contact_hits.get(ip, []) if now - t < CONTACT_WINDOW]
+        if len(recent) >= CONTACT_LIMIT:
+            _contact_hits[ip] = recent
+            return False
+        recent.append(now)
+        _contact_hits[ip] = recent
+        return True
+
+
+def _send_contact_email(name, email, message):
+    """Send one message through the Resend API. Returns True on success."""
+    import urllib.request
+    import urllib.error
+    payload = {
+        'from': os.getenv('CONTACT_FROM') or 'hxr.life contact <onboarding@resend.dev>',
+        'to': [os.getenv('CONTACT_EMAIL')],
+        'reply_to': email,
+        'subject': f'hxr.life message from {name}',
+        'text': f'From: {name} <{email}>\n\n{message}\n',
+    }
+    req = urllib.request.Request(
+        'https://api.resend.com/emails',
+        data=json.dumps(payload).encode('utf-8'),
+        headers={
+            'Authorization': f"Bearer {os.getenv('RESEND_API_KEY')}",
+            'Content-Type': 'application/json',
+            'User-Agent': 'hxr.life-contact/1.0',
+        },
+        method='POST',
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            return 200 <= resp.status < 300
+    except urllib.error.HTTPError as e:
+        app.logger.warning('Resend rejected contact email: %s %s', e.code, e.read()[:300])
+    except (urllib.error.URLError, TimeoutError) as e:
+        app.logger.warning('Resend unreachable: %s', e)
+    return False
+
+
+@app.route('/contact', methods=['POST'])
+def contact():
+    """Contact form. Answers JSON to fetch() and redirects plain form posts."""
+    wants_json = 'application/json' in request.headers.get('Accept', '')
+
+    def reply(status, error=None, code=200):
+        if wants_json:
+            body = {'status': status}
+            if error:
+                body['error'] = error
+            return jsonify(body), code
+        return redirect(url_for('about', contact=status) + '#contact')
+
+    # Bots fill in the hidden "website" field; pretend it worked.
+    if request.form.get('website'):
+        return reply('sent')
+
+    name = ' '.join(request.form.get('name', '').split())[:100]
+    email = request.form.get('email', '').strip()[:200]
+    message = request.form.get('message', '').strip()[:5000]
+    if not name or not message or not _EMAIL_RE.match(email):
+        return reply('invalid', 'Please fill in your name, a valid email and a message.', 400)
+    if not os.getenv('RESEND_API_KEY') or not os.getenv('CONTACT_EMAIL'):
+        app.logger.warning('Contact form used but RESEND_API_KEY / CONTACT_EMAIL are not set')
+        return reply('error', 'The contact form is not set up yet. Try LinkedIn instead.', 503)
+    if not _contact_allowed(_client_ip()):
+        return reply('limited', 'Too many messages. Try again in a few minutes.', 429)
+    if not _send_contact_email(name, email, message):
+        return reply('error', 'Something went wrong sending that. Try again later.', 502)
+    return reply('sent')
+
+
 @app.route('/lab')
-def lab():
+@app.route('/lab/<sim_id>')
+def lab(sim_id=None):
+    sims = lab_sims()
+    by_id = {s['id']: s for s in sims}
+    if sim_id is not None and sim_id not in by_id:
+        abort(404)
+    current = by_id.get(sim_id) or sims[0]
+    titles = {}
+    for category, projects in load_projects().items():
+        for project in projects:
+            titles[project.get('id')] = project.get('title')
     return render_template('lab.html',
+                         sims=sims,
+                         current=current,
+                         show_parker=SHOW_PARKER,
+                         project_titles=titles,
                          active_page='lab',
                          page_id='lab-page')
 
@@ -1183,6 +1386,7 @@ SITEMAP_PAGES = ('index', 'about', 'personal_projects', 'academic_projects', 'ti
 @app.route('/sitemap.xml')
 def sitemap():
     urls = [url_for(endpoint, _external=True) for endpoint in SITEMAP_PAGES]
+    urls += [url_for('lab', sim_id=s['id'], _external=True) for s in lab_sims()]
     projects = load_projects()
     for category in ('personal', 'academic'):
         for project in projects.get(category, []):

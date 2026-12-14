@@ -74,6 +74,47 @@
         </div>
     </div>
 
+    {% set contact_status = request.args.get('contact') %}
+    <div class="contact-section page-panel animate-on-scroll" id="contact">
+        <div class="section-intro">
+            <p class="page-eyebrow">Get In Touch</p>
+            <h2 class="section-title">
+                <span class="title-accent"><i class="fas fa-envelope"></i></span>
+                Contact
+            </h2>
+            <p class="contact-lede">Questions about a project, a job, or anything else on here? Send a message and it goes straight to my inbox.</p>
+        </div>
+        <form class="contact-form" action="{{ url_for('contact') }}" method="post" data-contact-form>
+            <div class="contact-row">
+                <label class="contact-field">
+                    <span>name</span>
+                    <input type="text" name="name" maxlength="100" autocomplete="name" required>
+                </label>
+                <label class="contact-field">
+                    <span>email</span>
+                    <input type="email" name="email" maxlength="200" autocomplete="email" required>
+                </label>
+            </div>
+            <label class="contact-field">
+                <span>message</span>
+                <textarea name="message" rows="6" maxlength="5000" required></textarea>
+            </label>
+            {# Hidden from people; bots that fill it in are dropped. #}
+            <label class="contact-trap" aria-hidden="true">website
+                <input type="text" name="website" tabindex="-1" autocomplete="off">
+            </label>
+            <div class="contact-actions">
+                <button type="submit" class="btn primary" data-contact-submit>send</button>
+                <p class="contact-status{% if contact_status and contact_status != 'sent' %} is-error{% endif %}" data-contact-status role="status" aria-live="polite">
+                    {%- if contact_status == 'sent' %}Sent. Thanks, I'll get back to you soon.
+                    {%- elif contact_status == 'invalid' %}Please fill in your name, a valid email and a message.
+                    {%- elif contact_status == 'limited' %}Too many messages. Try again in a few minutes.
+                    {%- elif contact_status %}Something went wrong sending that. Try again later.
+                    {%- endif %}</p>
+            </div>
+        </form>
+    </div>
+
     <div class="social-section page-panel animate-on-scroll">
         <div class="section-intro">
             <p class="page-eyebrow">Where To Find Me</p>
@@ -118,4 +159,6 @@
 </section>
 {% endblock %}
 
-{% block scripts %}{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/contact.js') }}" defer></script>
+{% endblock %}

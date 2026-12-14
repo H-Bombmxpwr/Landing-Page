@@ -114,7 +114,6 @@
     // ['parker',     'parker',     'parker solar probe, 3d anatomy'],   // hidden on /lab for now
     ['life',       'life',       "conway's game of life"],
     ['epicycles',  'fourier',    'fourier transform writes HUNTER'],
-    ['chaos-game', 'sierpinski', 'sierpinski triangle from random dots'],
     ['pendulum',   'pendulum',   'chaotic double pendulum'],
     ['scope',      'lissajous',  'xy oscilloscope lissajous'],
     ['rc-filter',  'filter',     'rc low/high-pass simulator'],
@@ -530,13 +529,13 @@
   }
 
   function launchGame(node) {
-    if (window.location.pathname === '/lab' && typeof window.labOpen === 'function') {
+    if (typeof window.labOpen === 'function') {
       print('ssh ' + node.name + ' → fullscreen (esc to exit)', 'dim');
       window.labOpen(node.game);
       return;
     }
     print('ssh ' + node.name + ' → /lab ...', 'dim');
-    setTimeout(function () { window.location.href = '/lab#play=' + node.game; }, 220);
+    setTimeout(function () { window.location.href = '/lab/' + node.game + '#play=' + node.game; }, 220);
   }
 
   COMMANDS.ssh = function (args) {

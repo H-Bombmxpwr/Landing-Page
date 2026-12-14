@@ -113,12 +113,18 @@
   color: var(--accent);
   white-space: nowrap;
   user-select: none;
+  /* A deep cwd (~/personal/caissa) mustn't push the page wider than a
+     phone screen: let the prompt shrink and cut off with an ellipsis. */
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .terminal-prompt .term-user { color: var(--accent); }
 .terminal-prompt .term-cwd  { color: var(--accent-bright); }
 
 #terminal-input{
   flex: 1;
+  min-width: 6ch;
   background: transparent;
   border: 0;
   outline: 0;

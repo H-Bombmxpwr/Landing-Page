@@ -1,24 +1,55 @@
 {% extends "base.html" %}
 {% set meta_description = "Hunter Baisden lab: interactive models, including an explorable Parker Solar Probe." %}
 
-{% block title %}Hunter - Lab{% endblock %}
+{% block title %}{% if current.id != sims[0].id %}{{ current.title }} - {% endif %}Hunter - Lab{% endblock %}
 
 {# Parker Solar Probe card (static/js/lab-parker*.js): built but hidden.
-   Set to true to put it back on the page. #}
-{% set show_parker = false %}
+   Set SHOW_PARKER in app.py to put it back. The sims' titles, notes and
+   related projects live in LAB_SIMS in app.py. #}
+
+{% macro about(id) -%}
+{%- for s in sims if s.id == id %}
+            <footer class="lab-about">
+                <p>{{ s.about }}</p>
+                {% if s.related %}
+                <p class="lab-related"><span class="lab-related-label">related:</span>
+                    {% for pid in s.related if project_titles.get(pid) %}
+                    <a href="{{ url_for('project_detail', project_id=pid) }}">{{ project_titles[pid] }} <i class="fas fa-arrow-right"></i></a>
+                    {% endfor %}
+                </p>
+                {% endif %}
+            </footer>
+{%- endfor %}
+{%- endmacro %}
 
 {% block content %}
 <section class="page-shell lab-page">
     <div class="page-panel page-header">
         <p class="page-eyebrow">Portfolio / Interactive Toys</p>
         <h1 class="page-title"><i class="fas fa-flask"></i> Lab</h1>
-        <p class="page-subtitle">Small interactive simulations and visualizations that run right in the browser. Click, drag, and poke at them.</p>
+        <p class="page-subtitle">Small simulations that run in the browser, most of them tied to a project or a class. Pick one, then click, drag and poke at it.</p>
     </div>
 
-    {# Each [data-trinket] card is wired up by static/js/lab.js. #}
-    <div class="lab-grid">
+    <div class="lab-layout">
+        <nav class="lab-index page-panel" aria-label="Simulations">
+            <ol>
+                {% for s in sims %}
+                <li>
+                    <a href="{{ url_for('lab', sim_id=s.id) }}" data-sim="{{ s.id }}"{% if s.id == current.id %} aria-current="page"{% endif %}>
+                        <span class="lab-index-file">{{ s.file }}</span>
+                        <span class="lab-index-title">{{ s.title }}</span>
+                        <span class="lab-index-summary">{{ s.summary }}</span>
+                    </a>
+                </li>
+                {% endfor %}
+            </ol>
+        </nav>
+
+    {# Each [data-trinket] card is wired up by static/js/lab.js, which shows
+       one at a time and starts each sim the first time it is shown. #}
+    <div class="lab-main">
         {% if show_parker %}
-        <article class="lab-card lab-card--wide" data-trinket="parker">
+        <article class="lab-card lab-card--wide" data-trinket="parker"{% if current.id != 'parker' %} hidden{% endif %}>
             <header class="lab-bar">
                 <span class="lab-name">parker_solar_probe.anatomy</span>
                 <span class="lab-hint">drag to orbit &middot; click a part &middot; click, then scroll to zoom</span>
@@ -52,10 +83,11 @@
             </div>
             <p class="lab-readout" data-readout></p>
             <p class="psp-note">Geometry is approximate, sized from public figures. Orbit: Kepler ellipse through perihelion 29 (2026-09-04, 9.86 R&#9737;); temperatures and wing angles come from a simple model calibrated to NASA's numbers.</p>
+            {{ about('parker') }}
         </article>
         {% endif %}
 
-        <article class="lab-card" data-trinket="life">
+        <article class="lab-card" data-trinket="life"{% if current.id != 'life' %} hidden{% endif %}>
             <header class="lab-bar">
                 <span class="lab-name">life.c</span>
                 <span class="lab-hint">click + drag to draw cells</span>
@@ -69,9 +101,10 @@
                 <button type="button" class="lab-btn" data-action="clear">clear</button>
             </div>
             <p class="lab-readout" data-readout></p>
+            {{ about('life') }}
         </article>
 
-        <article class="lab-card" data-trinket="fourier">
+        <article class="lab-card" data-trinket="fourier"{% if current.id != 'fourier' %} hidden{% endif %}>
             <header class="lab-bar">
                 <span class="lab-name">epicycles.py</span>
                 <span class="lab-hint">draw anything, even in several strokes</span>
@@ -85,22 +118,10 @@
                 <button type="button" class="lab-btn" data-action="reset">hunter</button>
             </div>
             <p class="lab-readout" data-readout></p>
+            {{ about('fourier') }}
         </article>
 
-        <article class="lab-card" data-trinket="sierpinski">
-            <header class="lab-bar">
-                <span class="lab-name">chaos_game.c</span>
-                <span class="lab-hint">drag the corners</span>
-            </header>
-            <div class="lab-stage"><canvas aria-label="Sierpinski triangle built by the chaos game"></canvas></div>
-            <div class="lab-controls">
-                <button type="button" class="lab-btn" data-action="corners">3 corners</button>
-                <button type="button" class="lab-btn" data-action="restart">restart</button>
-            </div>
-            <p class="lab-readout" data-readout></p>
-        </article>
-
-        <article class="lab-card" data-trinket="pendulum">
+        <article class="lab-card" data-trinket="pendulum"{% if current.id != 'pendulum' %} hidden{% endif %}>
             <header class="lab-bar">
                 <span class="lab-name">double_pendulum.ode</span>
                 <span class="lab-hint">drag a bob, let go</span>
@@ -112,9 +133,10 @@
                 <button type="button" class="lab-btn" data-action="ghost">hide ghost</button>
             </div>
             <p class="lab-readout" data-readout></p>
+            {{ about('pendulum') }}
         </article>
 
-        <article class="lab-card" data-trinket="lissajous">
+        <article class="lab-card" data-trinket="lissajous"{% if current.id != 'lissajous' %} hidden{% endif %}>
             <header class="lab-bar">
                 <span class="lab-name">dev/scope1 &mdash; x/y</span>
                 <span class="lab-hint">drag across to scrub phase</span>
@@ -132,9 +154,10 @@
                 <button type="button" class="lab-btn" data-action="drift">freeze</button>
             </div>
             <p class="lab-readout" data-readout></p>
+            {{ about('lissajous') }}
         </article>
 
-        <article class="lab-card" data-trinket="filter">
+        <article class="lab-card" data-trinket="filter"{% if current.id != 'filter' %} hidden{% endif %}>
             <header class="lab-bar">
                 <span class="lab-name">rc_filter.sim</span>
                 <span class="lab-hint">slide the cutoff</span>
@@ -148,9 +171,10 @@
                 <button type="button" class="lab-btn" data-action="mode">low-pass</button>
             </div>
             <p class="lab-readout" data-readout></p>
+            {{ about('filter') }}
         </article>
 
-        <article class="lab-card" data-trinket="mandelbrot">
+        <article class="lab-card" data-trinket="mandelbrot"{% if current.id != 'mandelbrot' %} hidden{% endif %}>
             <header class="lab-bar">
                 <span class="lab-name">mandelbrot.glsl</span>
                 <span class="lab-hint">hold to zoom, move to steer, right-hold out</span>
@@ -161,9 +185,10 @@
                 <button type="button" class="lab-btn" data-action="home">zoom out</button>
             </div>
             <p class="lab-readout" data-readout></p>
+            {{ about('mandelbrot') }}
         </article>
 
-        <article class="lab-card" data-trinket="sort">
+        <article class="lab-card" data-trinket="sort"{% if current.id != 'sort' %} hidden{% endif %}>
             <header class="lab-bar">
                 <span class="lab-name">sort.cpp</span>
                 <span class="lab-hint">pick an algorithm, hit sort</span>
@@ -178,9 +203,10 @@
                 </label>
             </div>
             <p class="lab-readout" data-readout></p>
+            {{ about('sort') }}
         </article>
 
-        <article class="lab-card" data-trinket="resistor">
+        <article class="lab-card" data-trinket="resistor"{% if current.id != 'resistor' %} hidden{% endif %}>
             <header class="lab-bar">
                 <span class="lab-name">resistor.bom</span>
                 <span class="lab-hint">click a band (right-click goes back)</span>
@@ -197,9 +223,10 @@
                 <button type="button" class="lab-btn" data-action="quiz">quiz me</button>
             </div>
             <p class="lab-readout" data-readout></p>
+            {{ about('resistor') }}
         </article>
 
-        <article class="lab-card" data-trinket="adder">
+        <article class="lab-card" data-trinket="adder"{% if current.id != 'adder' %} hidden{% endif %}>
             <header class="lab-bar">
                 <span class="lab-name">ripple_adder.v</span>
                 <span class="lab-hint">flip bits, then peek at the gates</span>
@@ -222,7 +249,9 @@
                 <button type="button" class="lab-btn" data-action="clear">clear</button>
             </div>
             <p class="lab-readout" data-readout></p>
+            {{ about('adder') }}
         </article>
+    </div>
     </div>
 </section>
 {% endblock %}

@@ -23,10 +23,13 @@ white) and a generated circuit-board background.
 - **Projects:** personal and academic projects, a timeline view and
   detail pages with galleries, GitHub stats and links. All of it comes
   from `static/data/projects.json`.
-- **Lab:** browser simulations, including a 3D Parker Solar Probe model,
-  Game of Life, Fourier epicycles, a Mandelbrot zoom, a sorting
-  visualizer and a ripple-carry adder.
-- **About:** bio, education and an interactive ASCII portrait.
+- **Lab:** browser simulations, one at a time with its own URL
+  (`/lab/<id>`): a ripple-carry adder, an RC filter, an XY scope, Game of
+  Life, Fourier epicycles, a Mandelbrot zoom and more. Each has a short
+  note and links to related projects, which link back. The list, notes
+  and links live in `LAB_SIMS` in `app.py`.
+- **About:** bio, education, an interactive ASCII portrait and a contact
+  form that emails through Resend.
 - **Terminal:** a shell in the footer of every page that models the site
   as a filesystem (`ls`, `cd`, `cat`, `open`, `ssh`, `theme`, `doom`,
   and others). Press `Tab` to focus it and type `help` for the full
@@ -52,6 +55,9 @@ Then open <http://127.0.0.1:5000>.
 | `ADMIN_KEY` | Required by `POST /api/reset-visitors` |
 | `GITHUB_TOKEN` | Optional; raises GitHub API rate limits for project stats |
 | `SPOTIFY_CLIENT_ID` / `SPOTIFY_CLIENT_SECRET` | Optional; mixer track search (falls back to iTunes) |
+| `RESEND_API_KEY` | Resend API key for the contact form on `/about` |
+| `CONTACT_EMAIL` | Where contact form messages are delivered |
+| `CONTACT_FROM` | Optional sender, e.g. `hxr.life <contact@hxr.life>`; must be on a domain verified in Resend. Defaults to Resend's test sender, which only delivers to the address that owns the Resend account |
 | `PORT` | Server port (default 5000) |
 
 ## Project structure
