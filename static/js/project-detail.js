@@ -206,9 +206,8 @@
       // (images and the GitHub panel above arrive late and push it down,
       // so re-pin while the page settles), then open the next level.
       var frameBox = body.closest('.live-frame') || body;
-      // the sticky bar: header + nav on phones (.site-top), the header alone on desktop
-      var top = document.querySelector('.site-top');
-      var header = top && getComputedStyle(top).display !== 'contents' ? top : document.querySelector('.site-header');
+      // the sticky bar: header + nav together (.site-top)
+      var header = document.querySelector('.site-top');
       var bar = frameBox.querySelector('.live-frame-bar');
       var toFrame = function () {
         var offset = header ? header.getBoundingClientRect().height : 0;

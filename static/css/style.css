@@ -386,12 +386,23 @@ p { margin: 0 0 1em; }
 }
 .resume-btn:hover::before, .resume-btn:hover::after { color: var(--accent); }
 
-/* Header + nav. On desktop the wrapper is invisible to layout and only the
-   header sticks; on phones the two stick together as one compact bar (below). */
-.site-top { display: contents; }
+/* Header + nav stick together as one bar, so the brand, contact and the
+   page links stay in reach while scrolling (phones compact it further, below). */
+html { scroll-padding-top: 112px; } /* anchors like #contact land below the bar */
+.site-top{
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  margin-bottom: 28px;
+  background: rgba(5, 7, 10, 0.94);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  border-bottom: 1px solid var(--border);
+}
+.site-top .site-header { position: static; background: transparent; border-bottom: 0; }
 
 /* ---------- 7. nav -------------------------------------------------------- */
-.navbar { padding: 10px 0 24px; border-bottom: 1px solid var(--border); margin-bottom: 28px; }
+.navbar { padding: 2px 0 10px; }
 .navbar ul{
   list-style: none;
   margin: 0;
@@ -2002,7 +2013,7 @@ input:focus, .select:focus, .num:focus{
 }
 .lab-index{
   position: sticky;
-  top: 84px;               /* clears the sticky site header */
+  top: 120px;              /* clears the sticky header + nav bar */
   padding: 0;
 }
 .lab-index ol{
@@ -2027,7 +2038,7 @@ input:focus, .select:focus, .num:focus{
 .lab-index a[aria-current="page"] .lab-index-file { color: var(--accent); }
 .lab-index-title { font-size: 0.86rem; font-weight: 600; }
 .lab-index-summary { font-size: 0.72rem; color: var(--muted); line-height: 1.35; }
-.lab-main { min-width: 0; scroll-margin-top: 84px; }
+.lab-main { min-width: 0; scroll-margin-top: 120px; }
 .lab-main .lab-card[hidden] { display: none; }
 .lab-main .lab-stage { aspect-ratio: 16 / 10; }
 
@@ -2788,8 +2799,22 @@ html.lab-locked .container { z-index: 1001; }
   -webkit-user-drag: none;
   -webkit-touch-callout: none;
 }
+.paper-note{
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 14px;
+}
+.paper-note p{
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.paper-note .resume-btn { flex-shrink: 0; }
 @media (max-width: 720px){
   .paper-pages { height: 72vh; padding: 10px; gap: 10px; }
+  .paper-note { flex-direction: column; align-items: flex-start; gap: 10px; }
 }
 
 /* ---------- 22. reduced motion ------------------------------------------- */

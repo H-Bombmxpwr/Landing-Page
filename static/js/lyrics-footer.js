@@ -32,12 +32,69 @@
             if (!response.ok) throw new Error('Failed to fetch lyrics');
             const data = await response.json();
             lyricsData = shuffleArray(data);
+            reserveTallest();
+            // the mono webfont can land after this; widths differ, so measure again
+            if (document.fonts) document.fonts.ready.then(reserveTallest);
             displayCurrentLyric();
             startAutoChange();
         } catch (error) {
             console.error('Error loading lyrics:', error);
             displayFallback();
         }
+    }
+
+    /**
+     * Hold the box at the height of the longest lyric (and longest song line)
+     * at the current width, so cycling never moves the buttons under the cursor.
+     */
+    function reserveTallest() {
+        const lyricsEl = document.getElementById('footer-lyrics');
+        const songInfoEl = document.getElementById('footer-song-info');
+        if (!lyricsEl || !songInfoEl || !lyricsData.length) return;
+        const width = lyricsEl.getBoundingClientRect().width;
+        if (!width) return;
+
+        const probe = document.createElement('div');
+        probe.setAttribute('aria-hidden', 'true');
+        probe.style.cssText = `position:absolute;left:-9999px;top:0;visibility:hidden;width:${width}px;`;
+        const lyricProbe = lyricsEl.cloneNode(false);
+        const songProbe = songInfoEl.cloneNode(false);
+        lyricProbe.removeAttribute('id');
+        songProbe.removeAttribute('id');
+        lyricProbe.style.cssText = 'min-height:0;opacity:1;transform:none;';
+        songProbe.style.cssText = 'min-height:0;opacity:1;';
+        probe.append(lyricProbe, songProbe);
+        lyricsEl.parentNode.appendChild(probe);
+
+        let lyricMax = 0;
+        let songMax = 0;
+        for (const lyric of lyricsData) {
+            lyricProbe.innerHTML = lyric.lyrics.replace(/\n/g, '<br>');
+            songProbe.textContent = `${lyric.song} — ${lyric.artist}`;
+            lyricMax = Math.max(lyricMax, lyricProbe.getBoundingClientRect().height);
+            songMax = Math.max(songMax, songProbe.getBoundingClientRect().height);
+        }
+        probe.remove();
+
+        lyricsEl.style.minHeight = `${Math.ceil(lyricMax)}px`;
+        songInfoEl.style.minHeight = `${Math.ceil(songMax)}px`;
+    }
+
+    // re-measure when the box changes width (window resize, rotation)
+    let lastWidth = 0;
+    if ('ResizeObserver' in window) {
+        const watch = () => {
+            const box = document.querySelector('.home-lyrics');
+            if (!box) return;
+            new ResizeObserver(([entry]) => {
+                const w = Math.round(entry.contentRect.width);
+                if (w === lastWidth) return;
+                lastWidth = w;
+                reserveTallest();
+            }).observe(box);
+        };
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watch);
+        else watch();
     }
 
     /**
