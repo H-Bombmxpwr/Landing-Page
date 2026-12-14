@@ -119,6 +119,57 @@ class GithubTests(unittest.TestCase):
         self.assertIsNone(result['lastPush'])
 
 
+def _calendar(counts, start='2026-12-01'):
+    """GraphQL contributionCalendar payload for consecutive days from start."""
+    from datetime import date as d, timedelta
+    first = d.fromisoformat(start)
+    levels = ['NONE', 'FIRST_QUARTILE', 'SECOND_QUARTILE', 'THIRD_QUARTILE', 'FOURTH_QUARTILE']
+    days = [{'date': (first + timedelta(i)).isoformat(), 'contributionCount': c,
+             'contributionLevel': levels[min(c, 4)]} for i, c in enumerate(counts)]
+    weeks = [{'contributionDays': days[i:i + 7]} for i in range(0, len(days), 7)]
+    return {'data': {'user': {'contributionsCollection': {'contributionCalendar': {
+        'totalContributions': sum(counts), 'weeks': weeks}}}}}
+
+
+class ContributionTests(unittest.TestCase):
+    def test_contributions_grid_and_levels(self):
+        result = about_live.parse_github_contributions(_calendar([0, 1, 2, 3, 9, 0, 0, 5]), date(2026, 12, 8))
+        self.assertEqual(result['total'], 20)
+        self.assertEqual(len(result['weeks']), 2)
+        self.assertEqual([d['level'] for d in result['weeks'][0]], [0, 1, 2, 3, 4, 0, 0])
+        self.assertEqual(result['weeks'][1][0], {'date': '2026-12-08', 'count': 5, 'level': 4})
+
+    def test_contributions_streaks(self):
+        # 3-day run, gap, 2-day run ending today
+        result = about_live.parse_github_contributions(_calendar([1, 1, 1, 0, 1, 1]), date(2026, 12, 6))
+        self.assertEqual(result['longestStreak'], 3)
+        self.assertEqual(result['currentStreak'], 2)
+
+    def test_contributions_streak_survives_quiet_today(self):
+        # nothing yet today doesn't break a streak that ran through yesterday
+        result = about_live.parse_github_contributions(_calendar([1, 1, 0]), date(2026, 12, 3))
+        self.assertEqual(result['currentStreak'], 2)
+
+    def test_contributions_ignores_future_days(self):
+        result = about_live.parse_github_contributions(_calendar([1, 0, 0]), date(2026, 12, 1))
+        self.assertEqual(result['currentStreak'], 1)
+
+    def test_contributions_need_token(self):
+        with mock.patch.dict(os.environ, {'GITHUB_TOKEN': ''}), \
+             mock.patch.object(about_live, '_post_json') as post:
+            self.assertIsNone(about_live.fetch_about_live()['contributions'])
+        post.assert_not_called()
+
+    def test_contributions_fetched_with_token(self):
+        with mock.patch.dict(os.environ, {'GITHUB_TOKEN': 't'}), \
+             mock.patch.object(about_live, '_get', side_effect=OSError('down')), \
+             mock.patch.object(about_live, '_post_json', return_value=_calendar([2, 0])) as post:
+            result = about_live.fetch_about_live()
+        self.assertEqual(result['contributions']['total'], 2)
+        self.assertEqual(post.call_args[0][0], 'https://api.github.com/graphql')
+        self.assertEqual(post.call_args[0][1]['variables'], {'login': 'H-Bombmxpwr'})
+
+
 class FetchTests(unittest.TestCase):
     def test_fetch_about_live_isolates_failures(self):
         def fake_get(url, accept='application/json'):
@@ -129,7 +180,8 @@ class FetchTests(unittest.TestCase):
             if url.endswith('/users/H-Bombmxpwr'):
                 return '{"public_repos": 3, "html_url": "u"}'
             return '[]'
-        with mock.patch.object(about_live, '_get', side_effect=fake_get):
+        with mock.patch.object(about_live, '_get', side_effect=fake_get), \
+             mock.patch.object(about_live, '_post_json', side_effect=OSError('down')):
             result = about_live.fetch_about_live()
         self.assertIsNone(result['lichess'])
         self.assertEqual(result['letterboxd']['reviews'][0]['title'], 'Heat')
@@ -153,9 +205,11 @@ class FetchTests(unittest.TestCase):
         self.assertEqual(result['lichess']['lastGame']['id'], 'JWH1kCF3')
 
     def test_fetch_about_live_all_down(self):
-        with mock.patch.object(about_live, '_get', side_effect=OSError('down')):
+        with mock.patch.object(about_live, '_get', side_effect=OSError('down')), \
+             mock.patch.object(about_live, '_post_json', side_effect=OSError('down')):
             result = about_live.fetch_about_live()
-        self.assertEqual(result, {'lichess': None, 'letterboxd': None, 'github': None})
+        self.assertEqual(result, {'lichess': None, 'letterboxd': None, 'github': None,
+                                  'contributions': None})
 
 
 if __name__ == '__main__':

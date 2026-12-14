@@ -29,6 +29,17 @@ def _get(url, accept='application/json'):
         return resp.read().decode('utf-8')
 
 
+def _post_json(url, payload):
+    """POST JSON to the GitHub API with the token; used for GraphQL."""
+    req = urllib.request.Request(url, data=json.dumps(payload).encode('utf-8'), method='POST', headers={
+        'Content-Type': 'application/json',
+        'User-Agent': USER_AGENT,
+        'Authorization': f"Bearer {os.getenv('GITHUB_TOKEN', '')}",
+    })
+    with urllib.request.urlopen(req, timeout=8) as resp:
+        return json.loads(resp.read().decode('utf-8'))
+
+
 def _film_items(xml_text):
     """RSS items that are film diary entries (lists have no filmTitle)."""
     root = ET.fromstring(xml_text)
@@ -106,6 +117,46 @@ def parse_github_user(user, repos):
     }
 
 
+_LEVELS = {'NONE': 0, 'FIRST_QUARTILE': 1, 'SECOND_QUARTILE': 2,
+           'THIRD_QUARTILE': 3, 'FOURTH_QUARTILE': 4}
+
+_CONTRIB_QUERY = '''query($login: String!) { user(login: $login) { contributionsCollection {
+  contributionCalendar { totalContributions weeks { contributionDays {
+    date contributionCount contributionLevel } } } } } }'''
+
+
+def parse_github_contributions(data, today):
+    """GraphQL contributionCalendar -> week columns of {date, count, level}
+    plus streaks counted up to today (days after today are ignored)."""
+    cal = data['data']['user']['contributionsCollection']['contributionCalendar']
+    weeks = [[{'date': d['date'], 'count': d['contributionCount'],
+               'level': _LEVELS.get(d.get('contributionLevel'), 0)}
+              for d in w['contributionDays']] for w in cal['weeks']]
+    days = [d for w in weeks for d in w if d['date'] <= today.isoformat()]
+
+    longest = run = 0
+    for d in days:
+        run = run + 1 if d['count'] else 0
+        longest = max(longest, run)
+    current = 0
+    tail = days[:-1] if days and not days[-1]['count'] else days  # quiet today keeps yesterday's streak
+    for d in reversed(tail):
+        if not d['count']:
+            break
+        current += 1
+    return {'total': cal['totalContributions'], 'weeks': weeks,
+            'currentStreak': current, 'longestStreak': longest,
+            'url': f'https://github.com/{GITHUB_USER}'}
+
+
+def _contributions():
+    if not os.getenv('GITHUB_TOKEN'):
+        return None  # GitHub's contribution calendar is only in the GraphQL API, which needs a token
+    data = _post_json('https://api.github.com/graphql',
+                      {'query': _CONTRIB_QUERY, 'variables': {'login': GITHUB_USER}})
+    return parse_github_contributions(data, date.today())
+
+
 def _lichess():
     result = parse_lichess_user(json.loads(_get(f'https://lichess.org/api/user/{LICHESS_USER}')))
     try:
@@ -134,7 +185,8 @@ def _github():
 
 def fetch_about_live():
     result = {}
-    for key, fetch in (('lichess', _lichess), ('letterboxd', _letterboxd), ('github', _github)):
+    for key, fetch in (('lichess', _lichess), ('letterboxd', _letterboxd), ('github', _github),
+                       ('contributions', _contributions)):
         try:
             result[key] = fetch()
         except Exception:

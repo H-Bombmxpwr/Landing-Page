@@ -141,6 +141,31 @@
     card.hidden = false;
   }
 
+  function fillContributions(c) {
+    var card = document.querySelector('[data-live="contributions"]');
+    if (!card || !c.weeks || !c.weeks.length) return;
+    card.querySelector('[data-f="total"]').textContent = (c.total || 0).toLocaleString();
+    card.querySelector('[data-f="current"]').textContent = c.currentStreak || 0;
+    card.querySelector('[data-f="longest"]').textContent = c.longestStreak || 0;
+
+    var grid = card.querySelector('[data-f="grid"]');
+    grid.setAttribute('aria-label', c.total + ' GitHub contributions in the last year');
+    // The first week can start mid-week; pad it so every column is Sun..Sat.
+    var firstDow = new Date(c.weeks[0][0].date + 'T00:00:00Z').getUTCDay();
+    var frag = document.createDocumentFragment();
+    for (var p = 0; p < firstDow; p++) frag.appendChild(el('i', 'about-contrib-cell is-pad'));
+    c.weeks.forEach(function (week) {
+      week.forEach(function (day) {
+        var cell = el('i', 'about-contrib-cell');
+        cell.setAttribute('data-level', day.level);
+        cell.title = day.count + ' contribution' + (day.count === 1 ? '' : 's') + ' on ' + day.date;
+        frag.appendChild(cell);
+      });
+    });
+    grid.appendChild(frag);
+    card.hidden = false;
+  }
+
   fetch(strip.getAttribute('data-about-live-url'))
     .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
     .then(function (d) {
@@ -148,6 +173,7 @@
         stat('repos', d.github.publicRepos);
         if (d.github.lastPush) stat('push', agoShort(d.github.lastPush), d.github.lastRepo);
       }
+      if (d.contributions) fillContributions(d.contributions);
       if (d.lichess) fillLichess(d.lichess);
       if (d.letterboxd) fillLetterboxd(d.letterboxd);
     })

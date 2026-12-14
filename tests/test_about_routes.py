@@ -41,13 +41,16 @@ class AboutLiveRouteTests(unittest.TestCase):
         self.client = site.app.test_client()
 
     def test_about_live_all_down_returns_200_nulls(self):
-        with mock.patch.object(about_live, '_get', side_effect=OSError('down')):
+        with mock.patch.object(about_live, '_get', side_effect=OSError('down')), \
+             mock.patch.object(about_live, '_post_json', side_effect=OSError('down')):
             resp = self.client.get('/api/about-live')
         self.assertEqual(resp.status_code, 200)
-        self.assertEqual(resp.get_json(), {'lichess': None, 'letterboxd': None, 'github': None})
+        self.assertEqual(resp.get_json(), {'lichess': None, 'letterboxd': None, 'github': None,
+                                           'contributions': None})
 
     def test_about_live_all_down_not_cached(self):
-        with mock.patch.object(about_live, '_get', side_effect=OSError('down')):
+        with mock.patch.object(about_live, '_get', side_effect=OSError('down')), \
+             mock.patch.object(about_live, '_post_json', side_effect=OSError('down')):
             self.client.get('/api/about-live')
         self.assertIsNone(site._about_live_cache['data'])
 

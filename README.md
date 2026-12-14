@@ -53,7 +53,7 @@ Then open <http://127.0.0.1:5000>.
 | `SECRET_KEY` | Flask session secret |
 | `DATA_DIR` | Location of the visitor database (use a persistent volume in production) |
 | `ADMIN_KEY` | Required by `POST /api/reset-visitors` |
-| `GITHUB_TOKEN` | Optional; raises GitHub API rate limits for project stats |
+| `GITHUB_TOKEN` | Optional; raises GitHub API rate limits for project stats, and turns on the About page's contribution grid (GraphQL; a fine-grained token with no extra permissions is enough) |
 | `SPOTIFY_CLIENT_ID` / `SPOTIFY_CLIENT_SECRET` | Optional; mixer track search (falls back to iTunes) |
 | `RESEND_API_KEY` | Resend API key for the contact form on `/about` |
 | `CONTACT_EMAIL` | Where contact form messages are delivered |

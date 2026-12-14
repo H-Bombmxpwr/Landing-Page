@@ -60,10 +60,26 @@
             {# last rapid game, filled in by about-live.js #}
             <div class="lichess-embed-container about-lichess-embed" data-f="embed" hidden></div>
         </div>
-        <div class="about-card about-letterboxd page-panel" data-live="letterboxd" hidden>
-            <p class="about-cmd"><span class="about-prompt">$</span> letterboxd --recent
-                <a href="https://letterboxd.com/HBombmxpwr/" target="_blank" rel="noopener noreferrer" class="about-card-more">all reviews <i class="fas fa-arrow-right"></i></a></p>
-            <ol class="about-films" data-f="films"></ol>
+        <div class="about-live-col">
+            <div class="about-card about-letterboxd page-panel" data-live="letterboxd" hidden>
+                <p class="about-cmd"><span class="about-prompt">$</span> letterboxd --recent
+                    <a href="https://letterboxd.com/HBombmxpwr/" target="_blank" rel="noopener noreferrer" class="about-card-more">all reviews <i class="fas fa-arrow-right"></i></a></p>
+                <ol class="about-films" data-f="films"></ol>
+            </div>
+            {# GitHub contribution calendar (needs GITHUB_TOKEN on the server) #}
+            <div class="about-card about-contrib page-panel" data-live="contributions" hidden>
+                <p class="about-cmd"><span class="about-prompt">$</span> git log --graph --all
+                    <a href="https://github.com/H-Bombmxpwr" target="_blank" rel="noopener noreferrer" class="about-card-more">github <i class="fas fa-arrow-right"></i></a></p>
+                <p class="about-contrib-summary">
+                    <span><b data-f="total"></b> contributions this year</span>
+                    <span><b data-f="current"></b> day streak</span>
+                    <span><b data-f="longest"></b> longest</span>
+                </p>
+                <div class="about-contrib-grid" data-f="grid" role="img"></div>
+                <p class="about-contrib-legend" aria-hidden="true">less
+                    <i class="about-contrib-cell" data-level="0"></i><i class="about-contrib-cell" data-level="1"></i><i class="about-contrib-cell" data-level="2"></i><i class="about-contrib-cell" data-level="3"></i><i class="about-contrib-cell" data-level="4"></i>
+                    more</p>
+            </div>
         </div>
     </div>
 
