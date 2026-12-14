@@ -92,6 +92,44 @@
   --text-strong:   #eefbfb;
   --muted:         #93abad;
 }
+/* Crimson, magenta and violet: the shared greenish text tones are tinted
+   toward each hue so body text doesn't clash with the accent. */
+:root[data-theme="crimson"]{
+  --accent:        #e8333f;
+  --accent-bright: #ff7a82;
+  --accent-dim:    #44121a;
+  --accent-glow:   rgba(232, 51, 63, 0.2);
+  --bg-tint:       rgba(232, 51, 63, 0.045);
+  --border:        #2c1a1c;
+  --border-strong: #43252a;
+  --text:          #e2d6d6;
+  --text-strong:   #fbf0f0;
+  --muted:         #ad9496;
+}
+:root[data-theme="magenta"]{
+  --accent:        #ff5fb8;
+  --accent-bright: #ffa6d9;
+  --accent-dim:    #4a1736;
+  --accent-glow:   rgba(255, 95, 184, 0.18);
+  --bg-tint:       rgba(255, 95, 184, 0.045);
+  --border:        #2c1a25;
+  --border-strong: #45263a;
+  --text:          #e6d5df;
+  --text-strong:   #fdf0f7;
+  --muted:         #b096a6;
+}
+:root[data-theme="violet"]{
+  --accent:        #b07cff;
+  --accent-bright: #d4b8ff;
+  --accent-dim:    #2e1f4a;
+  --accent-glow:   rgba(176, 124, 255, 0.18);
+  --bg-tint:       rgba(176, 124, 255, 0.045);
+  --border:        #221c2e;
+  --border-strong: #352a47;
+  --text:          #dad4e6;
+  --text-strong:   #f5f0fb;
+  --muted:         #a39ab3;
+}
 /* Paper-white phosphor: the accent is near-white, so the shared greenish
    text tones go neutral to match. */
 :root[data-theme="white"]{
@@ -2493,36 +2531,28 @@ html.lab-locked .container { z-index: 1001; }
   outline-offset: 2px;
 }
 /* Color the option dots so each label hints at its target hue */
-.phosphor-toggle .theme-opt[data-theme="green"]::before{
+.phosphor-toggle .theme-opt::before{
   content: "●";
   margin-right: 5px;
-  color: #9eff8a;
+  color: var(--dot);
   font-size: 0.6rem;
 }
-.phosphor-toggle .theme-opt[data-theme="amber"]::before{
-  content: "●";
-  margin-right: 5px;
-  color: #ffb000;
-  font-size: 0.6rem;
-}
-.phosphor-toggle .theme-opt[data-theme="cyan"]::before{
-  content: "●";
-  margin-right: 5px;
-  color: #5ce1e6;
-  font-size: 0.6rem;
-}
-.phosphor-toggle .theme-opt[data-theme="white"]::before{
-  content: "●";
-  margin-right: 5px;
-  color: #e8eef2;
-  font-size: 0.6rem;
-}
+.phosphor-toggle .theme-opt[data-theme="green"]   { --dot: #9eff8a; }
+.phosphor-toggle .theme-opt[data-theme="amber"]   { --dot: #ffb000; }
+.phosphor-toggle .theme-opt[data-theme="crimson"] { --dot: #e8333f; }
+.phosphor-toggle .theme-opt[data-theme="magenta"] { --dot: #ff5fb8; }
+.phosphor-toggle .theme-opt[data-theme="violet"]  { --dot: #b07cff; }
+.phosphor-toggle .theme-opt[data-theme="cyan"]    { --dot: #5ce1e6; }
+.phosphor-toggle .theme-opt[data-theme="white"]   { --dot: #e8eef2; }
 .phosphor-toggle .theme-opt[aria-pressed="true"]::before{
   color: var(--bg);
 }
 
 @media (max-width: 720px){
   .phosphor-toggle::before { display: none; }
+  /* seven options: let the bar wrap onto two rows on phones */
+  .phosphor-toggle { flex-wrap: wrap; height: auto; margin-left: 0; }
+  .phosphor-toggle .theme-opt { padding-top: 4px; padding-bottom: 4px; }
 }
 
 /* ---------- 20. 404 ------------------------------------------------------- */

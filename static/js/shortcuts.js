@@ -2,7 +2,7 @@
  *
  *   g h  home          g p  personal      g a  academic
  *   g t  timeline      g l  lab           g b  about
- *   t    cycle phosphor color (green / amber / cyan / white)
+ *   t    cycle phosphor color (window.PHOSPHOR_THEMES, set in base.html)
  *   ?    show this list            esc  close it
  *
  * Shortcuts only fire when nothing that takes keys has focus: not in a text

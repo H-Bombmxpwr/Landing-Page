@@ -7,7 +7,8 @@
   'use strict';
 
   // site theme -> Lichess board theme
-  var BOARDS = { green: 'green', amber: 'brown', cyan: 'blue', white: 'grey' };
+  var BOARDS = { green: 'green', amber: 'brown', crimson: 'leather', magenta: 'pink',
+                 violet: 'purple', cyan: 'blue', white: 'grey' };
 
   function boardTheme() {
     return BOARDS[document.documentElement.getAttribute('data-theme')] || 'brown';

@@ -36,7 +36,7 @@
     /* Apply saved phosphor theme before paint to avoid a color flash.
        PHOSPHOR_THEMES is the one list of themes; the footer slider, the `t`
        shortcut and the terminal's `theme` command all read it. */
-    window.PHOSPHOR_THEMES = ['green', 'amber', 'cyan', 'white'];
+    window.PHOSPHOR_THEMES = ['green', 'amber', 'crimson', 'magenta', 'violet', 'cyan', 'white'];
     (function(){
         try {
             var saved = localStorage.getItem('phosphorTheme');
@@ -118,6 +118,9 @@ ready_</aside>
             <div class="phosphor-toggle" role="group" aria-label="Phosphor color theme">
                 <button type="button" class="theme-opt" data-theme="green" aria-pressed="false">green</button>
                 <button type="button" class="theme-opt" data-theme="amber" aria-pressed="false">amber</button>
+                <button type="button" class="theme-opt" data-theme="crimson" aria-pressed="false">crimson</button>
+                <button type="button" class="theme-opt" data-theme="magenta" aria-pressed="false">magenta</button>
+                <button type="button" class="theme-opt" data-theme="violet" aria-pressed="false">violet</button>
                 <button type="button" class="theme-opt" data-theme="cyan" aria-pressed="false">cyan</button>
                 <button type="button" class="theme-opt" data-theme="white" aria-pressed="false">white</button>
             </div>

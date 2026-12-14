@@ -304,7 +304,7 @@
       ['ssh [live|github|video|download]', 'open a project link (only inside a project dir)'],
       ['doom',                'launch DOOM (jsdoom embed) in the terminal'],
       ['sl',                  'steam locomotive (for when you meant ls)'],
-      ['theme <green|amber|cyan|white>', 'switch phosphor color'],
+      ['theme <' + (window.PHOSPHOR_THEMES || ['amber']).join('|') + '>', 'switch phosphor color'],
       ['whoami',              'short bio'],
       ['echo <text>',         'echo back'],
       ['date',                'current date / time'],
