@@ -22,6 +22,10 @@
  * Project lists come from window.TERMINAL_PROJECTS, rendered server-side.
  * `whoami` reads the city from window.SITE_LOCATION (app.py owns both).
  *
+ * `chess`, `ti`, `dj` and `lc3` open a home-page anatomy figure fullscreen
+ * (window.anatOpen, or /#anat=<id> from another page). `timeline` prints
+ * degrees (window.TERMINAL_MILESTONES) and dated projects by year.
+ *
  * The doom embed lives in terminal-doom.js, the `sl` train in terminal-sl.js.
  * `contact` asks for a name, email and message, then posts to /contact.
  */
@@ -302,6 +306,8 @@
       ['lyric',               'print a random song lyric'],
       ['ssh <game>',          'play a lab game fullscreen (ls in lab/ to list)'],
       ['ssh [live|github|video|download]', 'open a project link (only inside a project dir)'],
+      ['chess · ti · dj · lc3', 'open a home-page figure fullscreen to play with'],
+      ['timeline [year|open]', 'degrees and projects by year (open = the page)'],
       ['doom',                'launch DOOM (jsdoom embed) in the terminal'],
       ['sl',                  'steam locomotive (for when you meant ls)'],
       ['theme <' + (window.PHOSPHOR_THEMES || ['amber']).join('|') + '>', 'switch phosphor color'],
@@ -430,6 +436,68 @@
     }
     print('opening / ...', 'dim');
     setTimeout(function () { window.location.href = '/'; }, 220);
+  };
+
+  /* ---- anatomy figures: open one fullscreen on the home page ------- */
+  var FIGURES = {
+    chess: ['chess', 'chess set'],
+    ti:    ['ti84',  'TI-84 Plus CE'],
+    dj:    ['mixer', 'two-channel mixer'],
+    lc3:   ['lc3',   'LC-3 front panel']
+  };
+  function openFigure(name) {
+    var f = FIGURES[name];
+    if (window.matchMedia && window.matchMedia('(max-width: 720px)').matches) {
+      print(name + ': the figures need a wider screen (they are hidden on phones)', 'err');
+      return;
+    }
+    if (typeof window.anatOpen === 'function' && window.anatOpen(f[0])) {
+      print(name + ' → ' + f[1] + ', fullscreen (esc to exit)', 'dim');
+      return;
+    }
+    print(name + ' → / ...', 'dim');
+    setTimeout(function () { window.location.href = '/#anat=' + f[0]; }, 220);
+  }
+  Object.keys(FIGURES).forEach(function (name) {
+    COMMANDS[name] = function () { openFigure(name); };
+  });
+  COMMANDS.ti84 = COMMANDS.ti;
+  COMMANDS.mixer = COMMANDS.dj;
+
+  /* ---- timeline: degrees and dated projects, newest first ----------- */
+  COMMANDS.timeline = function (args) {
+    var arg = (args[0] || '').toLowerCase();
+    if (arg === 'open') { COMMANDS.open(['/timeline']); return; }
+    var entries = (window.TERMINAL_MILESTONES || []).map(function (m) {
+      return { date: m.date, title: m.title, note: m.org || '', degree: true };
+    });
+    var data = window.TERMINAL_PROJECTS || {};
+    ['personal', 'academic'].forEach(function (cat) {
+      (data[cat] || []).forEach(function (p) {
+        if (p && p.date) entries.push({ date: p.date, title: p.title || p.id, note: cat + '/' + p.id });
+      });
+    });
+    if (arg) {
+      if (!/^\d{4}$/.test(arg)) { print('timeline: try `timeline`, `timeline 2025` or `timeline open`', 'err'); return; }
+      entries = entries.filter(function (e) { return e.date.slice(0, 4) === arg; });
+      if (!entries.length) { print('timeline: nothing in ' + arg, 'dim'); return; }
+    }
+    entries.sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
+    var year = null;
+    entries.forEach(function (e) {
+      if (e.date.slice(0, 4) !== year) {
+        if (year) print('');
+        year = e.date.slice(0, 4);
+        printHtml('<span class="term-dir">' + escapeHtml(year) + '</span>');
+      }
+      printHtml(
+        '  <span class="dim">' + escapeHtml(e.date) + '</span>  ' +
+        (e.degree ? '🎓 ' : '') + escapeHtml(e.title) +
+        (e.note ? '  <span class="dim">' + escapeHtml(e.note) + '</span>' : '')
+      );
+    });
+    print('');
+    print('`timeline <year>` to filter · `timeline open` for the page · `cd <category>/<id>` for a project', 'dim');
   };
 
   COMMANDS.random = function () {

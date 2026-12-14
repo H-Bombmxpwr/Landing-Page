@@ -132,6 +132,7 @@ ready_</aside>
     </div>
 
     <script>window.TERMINAL_PROJECTS = {{ terminal_projects | tojson }};</script>
+    <script>window.TERMINAL_MILESTONES = {{ terminal_milestones | tojson }};</script>
     <script>window.SITE_LOCATION = {{ {'city': location_city, 'hometown': hometown_city} | tojson }};</script>
     <script>window.LAB_SIMS = {{ lab_sim_ids | tojson }};</script>
     <script src="{{ url_for('static', filename='js/site.js') }}"></script>

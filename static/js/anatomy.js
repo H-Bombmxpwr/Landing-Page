@@ -680,9 +680,15 @@ const ISO_CSS = `
 `;
 
 /* ---- helpers shared by the figures' live code ------------------------------- */
-/* Pointer event -> SVG viewBox point. */
+/* Pointer event -> SVG viewBox point. Goes through the SVG's own screen
+ * matrix, so it stays right when the drawing is letterboxed (fullscreen). */
 function svgPointOf(root, event) {
-  const svg = root.querySelector("svg"), box = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal;
+  const svg = root.querySelector("svg"), m = svg.getScreenCTM();
+  if (m) {
+    const p = new DOMPoint(event.clientX, event.clientY).matrixTransform(m.inverse());
+    return [p.x, p.y];
+  }
+  const box = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal;
   return [vb.x + ((event.clientX - box.left) / box.width) * vb.width, vb.y + ((event.clientY - box.top) / box.height) * vb.height];
 }
 /* SVG point -> the world point on the horizontal plane at height z. */
@@ -2503,6 +2509,49 @@ function Anatomy(shell) {
   }
 
   tabs.forEach((tab, i) => tab.addEventListener("click", () => show(i, true)));
+
+  /* Fullscreen, like the lab cards: the Fullscreen API when there is one,
+   * else the card is pinned over the page with CSS. While it is open the
+   * cycler holds the figure on show. */
+  const fullBtn = shell.querySelector("[data-anat-full]");
+  let full = false;
+  function setFull(on) {
+    full = on;
+    shell.classList.toggle("anat--full", on);
+    document.documentElement.classList.toggle("lab-locked", on);
+    if (on) holds.add("fullscreen"); else holds.delete("fullscreen");
+    if (fullBtn) {
+      fullBtn.innerHTML = on ? '<i class="fas fa-compress"></i>' : '<i class="fas fa-expand"></i>';
+      fullBtn.setAttribute("aria-label", on ? "exit fullscreen" : "fullscreen");
+      fullBtn.title = on ? "exit fullscreen (esc)" : "fullscreen";
+    }
+    if (on) figs[index].focus({ preventScroll: true });
+  }
+  function exitFull() {
+    if (document.fullscreenElement === shell) document.exitFullscreen().catch(() => {});
+    setFull(false);
+  }
+  if (fullBtn) fullBtn.addEventListener("click", () => {
+    if (full) { exitFull(); return; }
+    setFull(true);
+    if (shell.requestFullscreen) shell.requestFullscreen().catch(() => {});
+  });
+  document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement && full) setFull(false); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && full && !document.fullscreenElement) exitFull(); });
+
+  /* Entry point for the footer terminal's `chess`, `ti`, `dj` and `lc3`, and
+   * for arriving at /#anat=<id> from another page. Real fullscreen needs a
+   * user gesture, so a page-load open falls back to the pinned overlay. */
+  window.anatOpen = (id) => {
+    const i = figs.findIndex((el) => el.getAttribute("data-fig") === id);
+    if (i < 0) return false;
+    show(i, true);
+    if (!full) {
+      setFull(true);
+      if (shell.requestFullscreen) shell.requestFullscreen().catch(() => {});
+    }
+    return true;
+  };
   shell.addEventListener("pointerenter", () => { hover = true; });
   shell.addEventListener("pointerleave", () => { hover = false; });
   document.addEventListener("visibilitychange", () => { pageVisible = !document.hidden; run(); });
@@ -2523,6 +2572,8 @@ function Anatomy(shell) {
   }
   show(0, false);
   requestAnimationFrame(clock);
+  const m = /^#anat=([\w-]+)$/.exec(window.location.hash);
+  if (m) { history.replaceState(null, "", window.location.pathname); window.anatOpen(m[1]); }
 }
 
 function init() {

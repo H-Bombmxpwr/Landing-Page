@@ -1,7 +1,13 @@
 /* ---- helpers shared by the figures' live code ------------------------------- */
-/* Pointer event -> SVG viewBox point. */
+/* Pointer event -> SVG viewBox point. Goes through the SVG's own screen
+ * matrix, so it stays right when the drawing is letterboxed (fullscreen). */
 function svgPointOf(root, event) {
-  const svg = root.querySelector("svg"), box = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal;
+  const svg = root.querySelector("svg"), m = svg.getScreenCTM();
+  if (m) {
+    const p = new DOMPoint(event.clientX, event.clientY).matrixTransform(m.inverse());
+    return [p.x, p.y];
+  }
+  const box = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal;
   return [vb.x + ((event.clientX - box.left) / box.width) * vb.width, vb.y + ((event.clientY - box.top) / box.height) * vb.height];
 }
 /* SVG point -> the world point on the horizontal plane at height z. */

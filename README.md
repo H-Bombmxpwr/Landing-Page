@@ -18,8 +18,10 @@ circuit-board background.
 ## Features
 
 - **Home:** interactive isometric figures (a playable chess set, a TI-84
-  Plus CE, a DJ mixer and an LC-3 front panel), a featured project and a
-  rotating lyric. Click Washington, D.C. for fireworks, or Chicago for a
+  Plus CE in the gold edition, a two-channel DJ controller and an LC-3
+  front panel), a featured project and a rotating lyric. The figure card
+  has a fullscreen button, and the mixer and LC-3 have a `labels` toggle
+  that names every part. Click Washington, D.C. for fireworks, or Chicago for a
   burst of pixel-art hot dogs, pizza and Italian beef.
 - **Projects:** personal and academic projects, a timeline view and
   detail pages with galleries, GitHub stats and links. All of it comes
@@ -40,11 +42,17 @@ circuit-board background.
   - a timeline of degrees and dated projects
 
   The live data comes from `about_live.py` through `/api/about-live`,
-  cached for an hour. Degrees are in `static/data/about_timeline.json`.
+  cached for an hour. Degrees are in `static/data/about_timeline.json`,
+  which the terminal's `timeline` command also reads.
 - **Terminal:** a shell in the footer of every page that models the site
   as a filesystem (`ls`, `cd`, `cat`, `open`, `ssh`, `theme`, `contact`,
   `doom`, `sl` and others). Press `Tab` to focus it and type `help` for the full
-  list.
+  list. From any page:
+  - `chess`, `ti`, `dj` and `lc3` open that home-page figure fullscreen
+    (from another page they go to `/#anat=<id>`; desktop only)
+  - `timeline` prints the degrees and dated projects by year,
+    `timeline <year>` filters it and `timeline open` goes to `/timeline`
+  - `ssh <game>` plays a lab simulation fullscreen
 
 ### Themes
 
@@ -114,7 +122,9 @@ tests/              unittest suite
 
 The home-page figures are generated. After editing anything in
 `scripts/anatomy/`, run `node scripts/anatomy/build.mjs` and commit the
-output.
+output. Shared pieces live in `scripts/anatomy/common.mjs` (materials and
+the `labelKit` labels layer) and `scripts/anatomy/shell.js` (the cycler,
+the fullscreen toggle and `window.anatOpen` for the terminal).
 
 Font Awesome is trimmed to the icons the site uses. After adding a new
 `fa-…` icon, run

@@ -63,5 +63,18 @@ class AboutLiveRouteTests(unittest.TestCase):
         self.assertIn('data-about-live', html)
 
 
+
+class TerminalTimelineTests(unittest.TestCase):
+    def test_terminal_projects_carry_dates(self):
+        with mock.patch.object(site, 'load_projects', return_value={
+            'personal': [{'id': 'a', 'title': 'A', 'date': '2025-03'}], 'academic': []}):
+            data = site.get_terminal_projects()
+        self.assertEqual(data['personal'][0]['date'], '2025-03')
+
+    def test_pages_expose_milestones_to_terminal(self):
+        html = site.app.test_client().get('/').get_data(as_text=True)
+        self.assertIn('window.TERMINAL_MILESTONES', html)
+        self.assertIn('Johns Hopkins University', html)
+
 if __name__ == '__main__':
     unittest.main()

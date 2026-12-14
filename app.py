@@ -355,6 +355,7 @@ def get_terminal_projects():
         return {
             'id': p.get('id', ''),
             'title': p.get('title', ''),
+            'date': p.get('date'),
             'links': links,
         }
 
@@ -362,6 +363,14 @@ def get_terminal_projects():
         'personal': [shape(p) for p in projects.get('personal', []) if p.get('id')],
         'academic': [shape(p) for p in projects.get('academic', []) if p.get('id')],
     }
+
+
+def get_terminal_milestones():
+    """Degrees for the terminal's `timeline` command."""
+    try:
+        return load_about_milestones()
+    except Exception:
+        return []
 
 
 @app.context_processor
@@ -379,6 +388,7 @@ def inject_feature_flags():
         'site_name': SITE_NAME,
         'default_description': DEFAULT_DESCRIPTION,
         'terminal_projects': get_terminal_projects(),
+        'terminal_milestones': get_terminal_milestones(),
         'lab_sim_ids': [s['id'] for s in lab_sims()],
         'contact_token': contact_token,
         'spotify_enabled': spotify_enabled(),
