@@ -1033,7 +1033,7 @@
     /* ---- alternate views: gate-level schematic and the Verilog ---------- */
 
     var VIEWS = ['bits', 'gates', 'verilog'];
-    var view = 0;
+    var view = 1;                     // opens on the gates
     var selected = 0;                 // which bit the gate view zooms into
     var panes = {
       bits: card.querySelector('.adder'),
