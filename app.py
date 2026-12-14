@@ -375,6 +375,7 @@ def inject_feature_flags():
         'site_name': SITE_NAME,
         'default_description': DEFAULT_DESCRIPTION,
         'terminal_projects': get_terminal_projects(),
+        'lab_sim_ids': [s['id'] for s in lab_sims()],
         'spotify_enabled': spotify_enabled(),
     }
 

@@ -12,7 +12,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/terminal.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='vendor/fontawesome/fa.css') }}">
-    <title>{% block title %}Hunter{% endblock %}</title>
+    <title>{% block title %}Hunter Baisden{% endblock %}</title>
     {% set _description = meta_description | default(default_description, true) %}
     {% set _canonical = request.base_url %}
     <meta name="description" content="{{ _description }}">
@@ -121,6 +121,7 @@ ready_</aside>
 
     <script>window.TERMINAL_PROJECTS = {{ terminal_projects | tojson }};</script>
     <script>window.SITE_LOCATION = {{ {'city': location_city, 'hometown': hometown_city} | tojson }};</script>
+    <script>window.LAB_SIMS = {{ lab_sim_ids | tojson }};</script>
     <script src="{{ url_for('static', filename='js/site.js') }}"></script>
     <script src="{{ url_for('static', filename='js/effects.js') }}"></script>
     <script src="{{ url_for('static', filename='js/circuit-bg.js') }}" defer></script>
@@ -128,6 +129,7 @@ ready_</aside>
     <script src="{{ url_for('static', filename='js/portrait.js') }}"></script>
     <script src="{{ url_for('static', filename='js/lyrics-footer.js') }}"></script>
     <script src="{{ url_for('static', filename='js/terminal-doom.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/terminal-sl.js') }}"></script>
     <script src="{{ url_for('static', filename='js/terminal.js') }}"></script>
 
     {% block scripts %}{% endblock %}

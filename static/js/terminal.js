@@ -11,8 +11,9 @@
  *   │   ├── fpv-drone      -> /projects/fpv-drone
  *   │   └── ...
  *   ├── lab                -> /lab
- *   │   ├── mandelbrot     (game: `ssh mandelbrot` opens it fullscreen)
+ *   │   ├── mandelbrot     -> /lab/mandelbrot (`ssh mandelbrot` plays it fullscreen)
  *   │   └── ...
+ *   ├── timeline           -> /timeline
  *   ├── lyrics             -> /lyrics
  *   ├── README.md          (file)
  *   └── lyrics.txt         (file, fetched live)
@@ -21,7 +22,8 @@
  * Project lists come from window.TERMINAL_PROJECTS, rendered server-side.
  * `whoami` reads the city from window.SITE_LOCATION (app.py owns both).
  *
- * The doom embed lives in terminal-doom.js.
+ * The doom embed lives in terminal-doom.js, the `sl` train in terminal-sl.js.
+ * `contact` asks for a name, email and message, then posts to /contact.
  */
 (function () {
   var root   = document.getElementById('terminal');
@@ -78,14 +80,19 @@
     var personal = makeDir(fsRoot, 'personal', { routePath: '/projects/personal', desc: 'personal projects' });
     var academic = makeDir(fsRoot, 'academic', { routePath: '/projects/academic', desc: 'academic projects' });
     var lab      = makeDir(fsRoot, 'lab', { routePath: '/lab', desc: 'interactive trinkets' });
+    makeDir(fsRoot, 'timeline', { routePath: '/timeline', desc: 'every project, by date' });
     makeDir(fsRoot, 'lyrics',   { routePath: '/lyrics',   desc: 'favorite lyrics' });
 
     makeFile(fsRoot, 'README.md',  { desc: 'site readme', content: README_TEXT });
     makeFile(fsRoot, 'lyrics.txt', { desc: 'random lyric (live)', dynamic: fetchLyric });
     makeFile(about,  'bio.txt',    { desc: 'extended bio', content: BIO_TEXT });
     LAB_GAMES.forEach(function (g) {
-      var node = makeFile(lab, g[0], { desc: g[2], content: 'a lab game. `ssh ' + g[0] + '` to play it fullscreen.' });
+      var node = makeFile(lab, g[0], {
+        desc: g[2],
+        content: 'a lab game. `ssh ' + g[0] + '` to play it fullscreen, `open ' + g[0] + '` to visit its page.'
+      });
       node.game = g[1];
+      node.routePath = '/lab/' + g[1];
     });
 
     var data = window.TERMINAL_PROJECTS || { personal: [], academic: [] };
@@ -121,7 +128,10 @@
     ['sort',       'sort',       'sorting algorithms, op by op'],
     ['resistor',   'resistor',   'color code decoder + lookup'],
     ['adder',      'adder',      '4-bit ripple-carry adder + verilog']
-  ];
+  ].filter(function (g) {
+    // Only list what /lab shows; app.py's LAB_SIMS decides that.
+    return !window.LAB_SIMS || window.LAB_SIMS.indexOf(g[1]) >= 0;
+  });
 
   var README_TEXT = [
     '# hunter.baisden',
@@ -130,11 +140,11 @@
     '',
     'site for personal projects, academic work, lyrics, and the occasional',
     'useless thing. `ls` to see what is around, `cd <name>` to move in,',
-    '`open` to actually navigate there.',
+    '`open` to actually navigate there. `contact` sends me a message.',
     '',
     'navigation:',
     '  · `open` follows the cwd inside this site — e.g. `cd personal`',
-    '    then `open` jumps to /personal. `open <name>` is the shortcut.',
+    '    then `open` jumps to /projects/personal. `open <name>` is the shortcut.',
     '  · `ssh` is the *external* version: only works inside a project',
     '    directory, and opens that project\'s offsite links (live demo,',
     '    github, video, download). e.g. `cd personal/<id>` then `ssh` or',
@@ -144,7 +154,8 @@
     'tips:',
     '  · tab completes commands and the items in the current directory',
     '  · `cd personal` then `ls` to see every personal project',
-    '  · `doom` launches a playable doom clone inside the terminal'
+    '  · `doom` launches a playable doom clone inside the terminal',
+    '  · mistype `ls` as `sl` and see what happens'
   ].join('\n');
 
   var SITE_LOCATION = window.SITE_LOCATION || {};
@@ -231,6 +242,7 @@
   function nodeForPath(pathname) {
     var path = (pathname || '/').replace(/\/+$/, '') || '/';
     if (path === '/') return fs;
+    if (/^\/lab\//.test(path)) return fs.children.lab || null;
     var found = null;
     (function walk(node) {
       Object.keys(node.children).forEach(function (k) {
@@ -286,10 +298,12 @@
       ['go',                  'alias for `open` (no args = current cwd)'],
       ['home',                'navigate to the home page'],
       ['random',              'jump to a random page'],
+      ['contact',             'send me a message from right here'],
       ['lyric',               'print a random song lyric'],
       ['ssh <game>',          'play a lab game fullscreen (ls in lab/ to list)'],
       ['ssh [live|github|video|download]', 'open a project link (only inside a project dir)'],
       ['doom',                'launch DOOM (jsdoom embed) in the terminal'],
+      ['sl',                  'steam locomotive (for when you meant ls)'],
       ['theme <green|amber|cyan|white>', 'switch phosphor color'],
       ['whoami',              'short bio'],
       ['echo <text>',         'echo back'],
@@ -306,7 +320,7 @@
       );
     });
     print('');
-    print('tab = complete · ↑/↓ = history · ctrl+l = clear', 'dim');
+    print('tab = complete · ↑/↓ = history · ctrl+c = cancel · ctrl+l = clear', 'dim');
   };
 
   COMMANDS.ls = function (args) {
@@ -394,7 +408,7 @@
   COMMANDS.open = function (args) {
     var target = args.length ? resolve(args[0]) : cwd;
     if (!target) { print('open: unknown route: ' + args[0], 'err'); return; }
-    if (target.kind !== 'dir') { print('open: not a navigable route', 'err'); return; }
+    if (target.kind !== 'dir' && !target.routePath) { print('open: not a navigable route', 'err'); return; }
     if (!target.routePath) {
       // root has no routePath; treat as /
       var path = target === fs ? '/' : null;
@@ -511,6 +525,127 @@
       input.focus();
     });
   };
+
+  COMMANDS.sl = function () {
+    if (!window.TerminalSL) { print('sl: command not found. did you mean `ls`?', 'err'); return; }
+    mode = 'game';
+    input.blur();
+    window.TerminalSL.run(output, function () {
+      mode = 'shell';
+      input.focus({ preventScroll: true });
+    });
+  };
+
+  COMMANDS.exit = function () {
+    print('logout', 'dim');
+    print('...just kidding. there is no leaving. try `home` or `random`.', 'dim');
+  };
+  COMMANDS.logout = COMMANDS.exit;
+
+  COMMANDS.sudo = function (args) {
+    if (!args.length) { print('usage: sudo <command>', 'err'); return; }
+    print('[sudo] password for visitor: ', 'dim');
+    print('visitor is not in the sudoers file. this incident will be reported.', 'err');
+  };
+
+  /* ---- interactive prompts (used by `contact`) --------------------- */
+  /* ask() swaps the shell prompt for a question; the next line typed goes
+     to the callback instead of the shell. Ctrl+C or Esc cancels. */
+  var promptEl = form.querySelector('.terminal-prompt');
+  var shellPromptHtml = promptEl ? promptEl.innerHTML : '';
+  var pendingAsk = null;
+
+  function ask(label, cb) {
+    mode = 'ask';
+    pendingAsk = { label: label, cb: cb };
+    if (promptEl) promptEl.innerHTML = '<span class="term-user">' + escapeHtml(label) + '</span>';
+  }
+
+  function endAsk() {
+    mode = 'shell';
+    pendingAsk = null;
+    if (promptEl) promptEl.innerHTML = shellPromptHtml;
+    if (cwdEl && promptEl) {
+      cwdEl = promptEl.querySelector('#terminal-cwd') || cwdEl;
+      cwdEl.textContent = cwd.display;
+    }
+  }
+
+  function answer(value) {
+    var a = pendingAsk;
+    printHtml('<span class="term-user">' + escapeHtml(a.label) + '</span> ' + escapeHtml(value), 'cmd');
+    a.cb(value);
+  }
+
+  function cancelAsk() {
+    if (mode !== 'ask') return;
+    print('^C', 'dim');
+    print('cancelled. nothing was sent.', 'dim');
+    endAsk();
+  }
+
+  COMMANDS.contact = function () {
+    var draft = {};
+    var EMAIL = /^[^@\s<>"]+@[^@\s<>"]+\.[^@\s<>"]+$/;
+    print('send hunter a message. ctrl+c cancels at any point.', 'dim');
+    print('(prefer a form? `open about` and scroll to contact.)', 'dim');
+
+    function askName() {
+      ask('name:', function (v) {
+        v = v.trim();
+        if (!v) { print('a name, please.', 'err'); return askName(); }
+        draft.name = v.slice(0, 100);
+        askEmail();
+      });
+    }
+    function askEmail() {
+      ask('email:', function (v) {
+        v = v.trim();
+        if (!EMAIL.test(v)) { print('that does not look like an email address.', 'err'); return askEmail(); }
+        draft.email = v.slice(0, 200);
+        askMessage();
+      });
+    }
+    function askMessage() {
+      ask('message:', function (v) {
+        v = v.trim();
+        if (!v) { print('the message is empty.', 'err'); return askMessage(); }
+        draft.message = v.slice(0, 5000);
+        askConfirm();
+      });
+    }
+    function askConfirm() {
+      ask('send? [y/n]', function (v) {
+        if (!/^y(es)?$/i.test(v.trim())) {
+          print('not sent.', 'dim');
+          endAsk();
+          return;
+        }
+        endAsk();
+        send();
+      });
+    }
+    function send() {
+      var body = new FormData();
+      body.append('name', draft.name);
+      body.append('email', draft.email);
+      body.append('message', draft.message);
+      print('sending ...', 'dim');
+      mode = 'game';            // hold input until the server answers
+      fetch('/contact', { method: 'POST', body: body, headers: { Accept: 'application/json' } })
+        .then(function (r) {
+          return r.json().catch(function () { return {}; }).then(function (d) {
+            if (r.ok && d.status === 'sent') print("sent. thanks, I'll get back to you at " + draft.email + '.');
+            else print('contact: ' + (d.error || 'something went wrong. try again later.'), 'err');
+          });
+        })
+        .catch(function () { print('contact: could not reach the server.', 'err'); })
+        .then(function () { mode = 'shell'; input.focus({ preventScroll: true }); });
+    }
+    askName();
+  };
+  COMMANDS.email = COMMANDS.contact;
+  COMMANDS.mail = COMMANDS.contact;
 
   /* `ssh` opens an external project link in a new tab. It only works
      inside a project directory (a node under personal/ or academic/
@@ -734,6 +869,21 @@
   input.addEventListener('keydown', function (e) {
     if (mode === 'game') return;
 
+    if ((e.key === 'c' || e.key === 'C') && e.ctrlKey && !e.metaKey &&
+        input.selectionStart === input.selectionEnd) {
+      // ctrl+c with nothing selected: cancel, like a real shell
+      e.preventDefault();
+      if (mode === 'ask') { input.value = ''; cancelAsk(); return; }
+      echo(input.value + '^C');
+      input.value = '';
+      return;
+    }
+    if (mode === 'ask') {
+      if (e.key === 'Escape') { e.preventDefault(); input.value = ''; cancelAsk(); }
+      if (e.key === 'Tab') e.preventDefault();
+      return;
+    }
+
     if (e.key === 'Tab') {
       e.preventDefault();
       input.value = applyCompletion(input.value);
@@ -768,6 +918,7 @@
     if (mode === 'game') return;
     var value = input.value;
     input.value = '';
+    if (mode === 'ask') { answer(value); return; }
     run(value);
   });
 
@@ -778,7 +929,7 @@
   }
 
   root.addEventListener('click', function (e) {
-    if (mode !== 'shell') return;
+    if (mode === 'game') return;
     var tag = e.target && e.target.tagName;
     if (tag === 'A' || tag === 'BUTTON' || tag === 'INPUT') return;
     input.focus();

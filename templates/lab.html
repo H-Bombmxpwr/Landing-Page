@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% set meta_description = "Hunter Baisden lab: interactive models, including an explorable Parker Solar Probe." %}
 
-{% block title %}{% if current.id != sims[0].id %}{{ current.title }} - {% endif %}Hunter - Lab{% endblock %}
+{% block title %}{% if current.id != sims[0].id %}{{ current.title }} | {% endif %}Lab | Hunter Baisden{% endblock %}
 
 {# Parker Solar Probe card (static/js/lab-parker*.js): built but hidden.
    Set SHOW_PARKER in app.py to put it back. The sims' titles, notes and

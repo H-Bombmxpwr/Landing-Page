@@ -1843,7 +1843,7 @@
         history.pushState({ sim: name }, '', link.pathname);
       }
       var title = link && link.querySelector('.lab-index-title');
-      if (title) document.title = title.textContent + ' - Hunter - Lab';
+      if (title) document.title = title.textContent + ' | Lab | Hunter Baisden';
     }
     startCard(card);
     if (card.labWake) card.labWake();

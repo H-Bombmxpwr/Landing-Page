@@ -31,8 +31,8 @@ white) and a generated circuit-board background.
 - **About:** bio, education, an interactive ASCII portrait and a contact
   form that emails through Resend.
 - **Terminal:** a shell in the footer of every page that models the site
-  as a filesystem (`ls`, `cd`, `cat`, `open`, `ssh`, `theme`, `doom`,
-  and others). Press `Tab` to focus it and type `help` for the full
+  as a filesystem (`ls`, `cd`, `cat`, `open`, `ssh`, `theme`, `contact`,
+  `doom`, `sl` and others). Press `Tab` to focus it and type `help` for the full
   list.
 
 ## Running locally
