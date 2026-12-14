@@ -64,6 +64,7 @@ ready_</aside>
     <div class="scanlines" aria-hidden="true"></div>
 
     <div class="container">
+        <div class="site-top">
         <header class="site-header">
             <div class="wrap">
                 <a href="{{ url_for('index') }}" class="brand-link" aria-label="Home">
@@ -91,6 +92,7 @@ ready_</aside>
                 <li><a href="{{ url_for('about') }}" class="{% if active_page == 'about' %}nav-active{% endif %}">About</a></li>
             </ul>
         </nav>
+        </div>
 
         {% block content %}{% endblock %}
 

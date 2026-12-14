@@ -386,6 +386,10 @@ p { margin: 0 0 1em; }
 }
 .resume-btn:hover::before, .resume-btn:hover::after { color: var(--accent); }
 
+/* Header + nav. On desktop the wrapper is invisible to layout and only the
+   header sticks; on phones the two stick together as one compact bar (below). */
+.site-top { display: contents; }
+
 /* ---------- 7. nav -------------------------------------------------------- */
 .navbar { padding: 10px 0 24px; border-bottom: 1px solid var(--border); margin-bottom: 28px; }
 .navbar ul{
@@ -2706,8 +2710,34 @@ html.lab-locked .container { z-index: 1001; }
   .led { width: 26px; height: 26px; }
   .adder-row { gap: 10px; }
   .adder-rule { margin-left: calc(2ch + 10px); }
-  .navbar ul { gap: 2px; }
+  /* header (brand + contact) and nav stick together as one bar */
+  html { scroll-padding-top: 96px; } /* anchors like #contact land below it */
+  .site-top{
+    display: block;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    margin: 0 -14px 20px;
+    padding: 0 14px;
+    background: rgba(5, 7, 10, 0.94);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    border-bottom: 1px solid var(--border);
+  }
+  .site-top .site-header { position: static; background: transparent; }
+  .site-header .wrap { padding: 8px 0; }
+  .navbar { padding: 4px 0 6px; margin: 0; border-bottom: 0; }
+  .navbar ul{
+    flex-wrap: nowrap;
+    gap: 2px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .navbar ul::-webkit-scrollbar { display: none; }
+  .navbar ul li { flex: none; }
   .navbar ul li:not(:last-child)::after { margin: 0 2px; }
+  .navbar ul li a { height: 32px; padding: 0 8px; }
   .hero-shell::before { font-size: 0.65rem; padding: 5px 10px; }
   .footer-bottom { font-size: 0.72rem; padding: 8px 12px; }
   .lab-stage .psp-orbit { width: 84px; height: 84px; }
