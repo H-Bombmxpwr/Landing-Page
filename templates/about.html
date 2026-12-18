@@ -39,7 +39,7 @@
         <dl class="about-stats-grid">
             <div class="about-stat"><dt>years coding</dt><dd>{{ stats.years_coding }}</dd></div>
             <div class="about-stat"><dt>projects</dt><dd>{{ stats.projects_count }}</dd></div>
-            <div class="about-stat"><dt>visitors</dt><dd>{{ "{:,}".format(visit_count) }}</dd></div>
+            <div class="about-stat" data-visitor-map tabindex="0"><dt>visitors</dt><dd>{{ "{:,}".format(visit_count) }}</dd></div>
             <div class="about-stat" data-live="repos" hidden><dt>public repos</dt><dd></dd></div>
             <div class="about-stat" data-live="push" hidden><dt>last push</dt><dd></dd><span class="about-stat-sub"></span></div>
             <div class="about-stat" data-live="rating" hidden><dt>lichess</dt><dd></dd><span class="about-stat-sub"></span></div>

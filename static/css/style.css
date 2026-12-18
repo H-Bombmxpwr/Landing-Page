@@ -3532,3 +3532,91 @@ a.about-tl-row:hover .timeline-title { color: var(--accent); }
 }
 .about-contrib-legend .about-contrib-cell { width: 10px; }
 .about-contrib-legend .about-contrib-cell:first-child { margin-left: 4px; }
+
+/* ---------- visitor map (visitor-map.js) --------------------------------
+   Opened by clicking a visit count. Nothing advertises it: the counts only
+   pick up a pointer on hover. */
+[data-visitor-map] { cursor: pointer; }
+[data-visitor-map]:focus:not(:focus-visible) { outline: none; }
+.vmap-open { overflow: hidden; }
+.vmap-overlay{
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(2px);
+}
+.vmap-overlay[hidden] { display: none; }
+.vmap-panel{
+  font-family: var(--mono);
+  width: min(960px, 100%);
+  background: var(--surface);
+  border: 1px solid var(--accent-dim);
+  box-shadow: 0 0 0 1px var(--border), 0 18px 60px rgba(0, 0, 0, 0.6);
+}
+.vmap-stats{
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+  margin: 0;
+  padding: 10px 14px;
+  font-size: 0.78rem;
+  color: var(--muted);
+  border-bottom: 1px solid var(--border);
+}
+.vmap-stats b { color: var(--accent); font-weight: 700; }
+.vmap-map{
+  height: min(62vh, 560px);
+  min-height: 300px;
+  background: var(--bg);
+}
+.vmap-map.leaflet-container { background: var(--bg); font-family: var(--mono); }
+.vmap-land{
+  fill: var(--surface-3);
+  fill-opacity: 1;
+  stroke: var(--accent-dim);
+  stroke-width: 0.7;
+}
+.vmap-pin-shell { background: none; border: 0; }
+.vmap-pin{
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--bg);
+  font-size: 0.6rem;
+  font-weight: 700;
+  box-shadow: 0 0 0 4px var(--accent-glow), 0 0 14px var(--accent-glow);
+}
+.vmap-tip.leaflet-tooltip{
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  color: var(--text-strong);
+  background: var(--surface-2);
+  border: 1px solid var(--accent-dim);
+  border-radius: 0;
+  box-shadow: none;
+}
+.vmap-tip.leaflet-tooltip-top::before { border-top-color: var(--accent-dim); }
+.vmap-map .leaflet-bar a{
+  background: var(--surface-2);
+  color: var(--accent);
+  border-color: var(--border);
+  border-radius: 0 !important;
+}
+.vmap-map .leaflet-bar { border: 1px solid var(--accent-dim); border-radius: 0; }
+.vmap-note{
+  margin: 0;
+  padding: 8px 14px;
+  font-size: 0.7rem;
+  color: var(--dim);
+  border-top: 1px solid var(--border);
+}
+@media (max-width: 520px){
+  .vmap-overlay { padding: 8px; }
+  .vmap-panel .terminal-dots { display: none; }
+  .vmap-panel .terminal-title { text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}

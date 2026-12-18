@@ -15,6 +15,7 @@ import re
 import sqlite3
 import secrets
 import urllib.parse
+import ipaddress
 from contextlib import contextmanager
 from datetime import datetime
 
@@ -292,15 +293,89 @@ def _referrer_host():
     return host[:120] if host else ''
 
 
+# Detailed events kept for the visitor map; the counter itself never rolls off.
+MAX_VISITOR_EVENTS = 5000
+
+
+def _is_private_ip(ip):
+    try:
+        parsed = ipaddress.ip_address(ip)
+        return parsed.is_private or parsed.is_loopback or parsed.is_reserved or parsed.is_link_local
+    except ValueError:
+        return True
+
+
+def _geocode_ip(ip):
+    """City-level location for an IP via ipinfo.io (IPINFO_TOKEN optional).
+    Coordinates are rounded to 0.1 degrees; the IP itself is never stored."""
+    import urllib.request
+    if not ip or _is_private_ip(ip):
+        return {'geocode_status': 'local_or_private'}
+    url = f'https://ipinfo.io/{urllib.parse.quote(ip, safe="")}/json'
+    token = os.getenv('IPINFO_TOKEN', '').strip()
+    if token:
+        url += f'?token={urllib.parse.quote(token)}'
+    req = urllib.request.Request(url, headers={'User-Agent': 'visitor-map/1.0'})
+    try:
+        with urllib.request.urlopen(req, timeout=4) as resp:
+            data = json.loads(resp.read().decode('utf-8'))
+    except Exception:
+        return {'geocode_status': 'lookup_failed'}
+    loc = str(data.get('loc') or '')
+    try:
+        lat_str, lon_str = loc.split(',', 1)
+        lat, lon = round(float(lat_str), 1), round(float(lon_str), 1)
+    except (TypeError, ValueError):
+        return {'geocode_status': 'no_location'}
+    return {
+        'geocode_status': 'mapped',
+        'lat': lat,
+        'lon': lon,
+        'city': str(data.get('city') or '')[:120],
+        'region': str(data.get('region') or '')[:120],
+        'country': str(data.get('country') or '')[:12],
+    }
+
+
+def _update_visitor_event_location(event_id, ip):
+    geo = _geocode_ip(ip)
+    try:
+        with _visitor_db() as conn:
+            conn.execute(
+                """
+                UPDATE visitor_events
+                   SET updated_at = ?, country = ?, region = ?, city = ?,
+                       lat = ?, lon = ?, geocode_status = ?
+                 WHERE id = ?
+                """,
+                (
+                    _utc_iso(),
+                    geo.get('country', ''),
+                    geo.get('region', ''),
+                    geo.get('city', ''),
+                    geo.get('lat'),
+                    geo.get('lon'),
+                    geo.get('geocode_status', 'lookup_failed'),
+                    event_id,
+                ),
+            )
+            conn.commit()
+    except Exception:
+        pass
+
+
 def _record_visit_event():
     """Increment the public counter and insert one visitor event.
 
-    Raw IPs and full user agents are intentionally not stored, and visits
-    are no longer geolocated now that the visitor map is gone.
+    Raw IPs and full user agents are intentionally not stored. The event is
+    inserted first and geolocated afterwards on a background thread, so a
+    failed lookup never costs a count.
     """
     _ensure_visitor_db()
     now = _utc_iso()
     event_id = secrets.token_urlsafe(12)
+    ip = _client_ip()
+    private = _is_private_ip(ip)
     with _visit_lock:
         with _visitor_db() as conn:
             conn.execute("BEGIN IMMEDIATE")
@@ -325,12 +400,47 @@ def _record_visit_event():
                     _visit_path_from_request(),
                     _referrer_host(),
                     _ua_family(),
-                    'not_geocoded',
+                    'local_or_private' if private else 'pending',
                 ),
+            )
+            conn.execute(
+                "DELETE FROM visitor_events WHERE sequence <= ?",
+                (count - MAX_VISITOR_EVENTS,),
             )
             conn.commit()
         _write_visit_count_mirror(count)
+    if not private:
+        threading.Thread(target=_update_visitor_event_location, args=(event_id, ip), daemon=True).start()
     return count
+
+
+def _visitor_map_payload():
+    """Public, aggregated view: places and counts only, no times or paths."""
+    _ensure_visitor_db()
+    total = _read_visit_count()
+    with _visitor_db() as conn:
+        logged = conn.execute("SELECT COUNT(*) FROM visitor_events").fetchone()[0]
+        rows = conn.execute(
+            """
+            SELECT lat, lon, city, region, country, COUNT(*) AS n
+              FROM visitor_events
+             WHERE lat IS NOT NULL AND lon IS NOT NULL
+             GROUP BY lat, lon, city, country
+             ORDER BY n DESC
+            """
+        ).fetchall()
+    places = [
+        {'lat': r['lat'], 'lon': r['lon'], 'city': r['city'] or '', 'region': r['region'] or '',
+         'country': r['country'] or '', 'count': r['n']}
+        for r in rows
+    ]
+    return {
+        'total': total,
+        'logged': logged,
+        'mapped': sum(p['count'] for p in places),
+        'countries': len({p['country'] for p in places if p['country']}),
+        'places': places,
+    }
 
 # Initialize visitor DB on startup
 _ensure_visitor_db()
@@ -1264,6 +1374,11 @@ def record_visit():
 @app.route('/api/visit-count')
 def get_visit_count_route():
     return jsonify({'count': _read_visit_count()})
+
+
+@app.route('/api/visitor-map')
+def visitor_map_data():
+    return jsonify(_visitor_map_payload())
 
 
 @app.route('/api/reset-visitors', methods=['POST'])
