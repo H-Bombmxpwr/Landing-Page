@@ -1,12 +1,17 @@
 /* Visitor map. Any element marked [data-visitor-map] (the "logged in" and
  * "visitors" counts) opens it on click; nothing else points to it. Leaflet
- * and the country outlines load only the first time it opens, and every
+ * and the basemap load only the first time it opens, and every
  * colour comes from the phosphor theme's CSS variables. */
 (function () {
   var LEAFLET_CSS = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
   var LEAFLET_JS = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
   var TOPO_JS = 'https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js';
   var WORLD_URL = 'https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-50m.json';
+
+  // CARTO_API_KEY, handed over on this script's tag; without it the map
+  // falls back to plain country outlines.
+  var CARTO_KEY = ((document.currentScript && document.currentScript.dataset.cartoKey) || '').trim();
+  var CARTO_URL = 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png?key={key}';
 
   var overlay, mapEl, statsEl, noteEl, map, pins, libs, lastFocus;
 
@@ -100,7 +105,23 @@
       worldCopyJump: true, attributionControl: false, zoomSnap: 0.5
     });
     pins = L.layerGroup().addTo(map);
-    drawLand();
+    if (!CARTO_KEY) { drawLand(); return; }
+
+    map.setMaxZoom(12);
+    L.control.attribution({ prefix: false }).addTo(map);
+    L.tileLayer(CARTO_URL, {
+      key: encodeURIComponent(CARTO_KEY),
+      subdomains: 'abcd',
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap &copy; CARTO'
+    }).addTo(map);
+    // The dark tiles are grey; a pane of the accent colour blended over
+    // them (mix-blend-mode: color, see .vmap-tint) puts them in the theme.
+    map.createPane('vmapTint').className += ' vmap-tint';
+    map.getPane('vmapTint').style.zIndex = 250;
+    L.rectangle([[-89, -720], [89, 720]], {
+      pane: 'vmapTint', interactive: false, stroke: false, fillOpacity: 1, className: 'vmap-tint-fill'
+    }).addTo(map);
   }
 
   function pinIcon(count) {

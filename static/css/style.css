@@ -3620,3 +3620,11 @@ a.about-tl-row:hover .timeline-title { color: var(--accent); }
   .vmap-panel .terminal-dots { display: none; }
   .vmap-panel .terminal-title { text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
+.vmap-tint { mix-blend-mode: color; pointer-events: none; }
+.vmap-tint-fill { fill: var(--accent); }
+.vmap-panel .vmap-map .leaflet-control-attribution{
+  background: rgba(5, 7, 10, 0.7);
+  color: var(--dim);
+  font-size: 0.6rem;
+}
+.vmap-panel .vmap-map .leaflet-control-attribution a { color: var(--muted); }

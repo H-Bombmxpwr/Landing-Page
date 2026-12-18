@@ -502,6 +502,7 @@ def inject_feature_flags():
         'lab_sim_ids': [s['id'] for s in lab_sims()],
         'contact_token': contact_token,
         'spotify_enabled': spotify_enabled(),
+        'carto_api_key': os.getenv('CARTO_API_KEY', '').strip(),
     }
 
 # Image extensions to look for
