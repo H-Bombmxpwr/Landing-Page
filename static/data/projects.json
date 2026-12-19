@@ -109,6 +109,37 @@
       "homeFeaturedRank": 2
     },
     {
+      "id": "acqua-lenta",
+      "title": "Acqua Lenta",
+      "shortDescription": "Endless motorboat drive through procedural Venetian canals",
+      "description": [
+        "Acqua Lenta is an endless, relaxing motorboat drive through procedurally generated Venetian canals, right in the browser.",
+        "Pick one of three boats and cruise narrow canals, lagoons and lakes, pick up water-taxi fares, park at the quays, or race through floating gates in timed speed trials.",
+        "Built with three.js, every building, boat, texture and sound is generated in code from a seed, so you can share a link to the exact same city."
+      ],
+      "iconImage": "icon.svg",
+      "tags": [
+        "JavaScript",
+        "Three.js",
+        "WebGL",
+        "Game",
+        "Web"
+      ],
+      "hasGithub": true,
+      "githubLink": "https://github.com/H-Bombmxpwr/aqualenta",
+      "hasLive": true,
+      "liveLink": "https://boat.hxr.life",
+      "embedLive": true,
+      "hasVideo": false,
+      "videoLink": "",
+      "hasDownload": false,
+      "downloadLink": "",
+      "featured": false,
+      "date": "2026-12",
+      "rank": 2,
+      "subcategory": "Websites"
+    },
+    {
       "id": "lidar-lense",
       "title": "LiDAR Lense",
       "shortDescription": "iPhone app pairing a live LiDAR mesh with real-time object detection",
@@ -165,7 +196,7 @@
       "downloadLink": "",
       "featured": false,
       "date": "2024-01",
-      "rank": 2,
+      "rank": 3,
       "subcategory": "Websites"
     },
     {
@@ -195,7 +226,7 @@
       "downloadLink": "",
       "featured": false,
       "date": "2026-01",
-      "rank": 4,
+      "rank": 5,
       "subcategory": "Websites"
     },
     {
@@ -224,7 +255,7 @@
       "downloadLink": "",
       "featured": false,
       "date": "2022-09",
-      "rank": 5,
+      "rank": 6,
       "subcategory": "Websites"
     },
     {
@@ -339,7 +370,7 @@
       "downloadLink": "",
       "featured": false,
       "date": "2023-12",
-      "rank": 4,
+      "rank": 5,
       "subcategory": "Websites"
     },
     {
@@ -370,36 +401,9 @@
       "downloadLink": "",
       "featured": false,
       "date": "2025-12",
-      "rank": 3,
+      "rank": 4,
       "subcategory": "Websites",
       "homeFeatured": false
-    },
-    {
-      "id": "mario-kart-tracker",
-      "title": "Mario Kart Tracker",
-      "shortDescription": "Track Mario Kart placements for you and your friends",
-      "description": [
-        "Enter in a username and this site will track as many friends as you want, and all of their Mario Kart placements.",
-        "They are saved under your username for easy access later."
-      ],
-      "iconImage": "kart.png",
-      "tags": [
-        "Web",
-        "Database",
-        "Gaming"
-      ],
-      "hasGithub": false,
-      "githubLink": "",
-      "hasLive": true,
-      "liveLink": "https://trevorg73.web.illinois.edu/kart/login",
-      "hasVideo": false,
-      "videoLink": "",
-      "hasDownload": false,
-      "downloadLink": "",
-      "featured": false,
-      "date": "2022-05",
-      "rank": 6,
-      "subcategory": "Websites"
     },
     {
       "id": "clarice-the-bot",
