@@ -111,11 +111,12 @@
     {
       "id": "acqua-lenta",
       "title": "Acqua Lenta",
-      "shortDescription": "Endless motorboat drive through procedural Venetian canals",
+      "shortDescription": "Endless, relaxing boat game in a procedurally generated canal city",
       "description": [
-        "Acqua Lenta is an endless, relaxing motorboat drive through procedurally generated Venetian canals, right in the browser.",
-        "Pick one of three boats and cruise narrow canals, lagoons and lakes, pick up water-taxi fares, park at the quays, or race through floating gates in timed speed trials.",
-        "Built with three.js, every building, boat, texture and sound is generated in code from a seed, so you can share a link to the exact same city."
+        "Acqua Lenta is an endless, relaxing boat game set in a procedurally generated canal city, right in the browser. Canals, lagoons, rivers, island towns and coastline go on in every direction.",
+        "Drive a fleet of eighteen boats, from a gondola and a water taxi to a fireboat, a fruit boat, a rubbish boat with a working grab crane and a seaplane that takes off and flies, plus big ships like a cruise ship with its own helicopter. Each boat has a trick of its own.",
+        "Hunt the hidden stone lions with charts, rumours and route guidance, pick up taxi fares and passengers, race timed trials, fish, collect postcards, and ride out tides, storms, fog and night with a searchlight.",
+        "Built with three.js: every building, boat, texture and sound is generated in code from a seed, so you can share a link to the exact same world."
       ],
       "iconImage": "icon.svg",
       "tags": [
