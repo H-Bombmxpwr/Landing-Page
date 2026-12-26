@@ -122,6 +122,28 @@
     </div>
     {% endif %}
 
+    {% if project.sisyphus %}
+    <div class="detail-sisyphus-section page-panel">
+        <h2 class="gallery-header"><i class="fas fa-play"></i> Sisyphus</h2>
+        <div class="sisyphus-panel" aria-hidden="true">
+            <svg viewBox="0 0 600 130" preserveAspectRatio="xMidYMax meet" id="sisyphus" data-scene="footer">
+                <path class="sis-hill" d="M0 130 L0 122 L600 34 L600 130 Z"/>
+                <rect class="sis-wall" x="0" y="0" width="9" height="30" rx="2"/>
+                <g class="sis-man">
+                    <circle class="sis-head" cx="270" cy="40" r="5.5"/>
+                    <path class="sis-limbs" d=""/>
+                </g>
+                <g class="sis-boulder" transform="translate(300 64)">
+                    <circle class="sis-rock" cx="0" cy="0" r="16"/>
+                    <circle class="sis-eye" cx="-5.5" cy="-4" r="1.9"/><circle class="sis-eye" cx="5.5" cy="-4" r="1.9"/>
+                    <path class="sis-smile" d="M-7.5 3 Q0 10.5 7.5 3"/>
+                </g>
+            </svg>
+            <p class="sis-caption">He is really happy.</p>
+        </div>
+    </div>
+    {% endif %}
+
     {% if project.embedLive and project.liveLink %}
     <div class="detail-live-section page-panel">
         <h2 class="gallery-header"><i class="fas fa-globe"></i> Live Demo</h2>
@@ -185,6 +207,9 @@
 {% endif %}
 {% if project.lichessUser %}
 <script src="{{ url_for('static', filename='js/lichess-status.js') }}" defer></script>
+{% endif %}
+{% if project.sisyphus %}
+<script src="{{ url_for('static', filename='js/sisyphus.js') }}" defer></script>
 {% endif %}
 <script type="application/json" id="project-detail-data">
 {

@@ -1858,6 +1858,20 @@ input:focus, .select:focus, .num:focus{
 .gallery-item:hover .gallery-overlay { opacity: 1; }
 
 .detail-lichess-section, .detail-gallery-section { padding: 26px 28px; }
+
+/* Sisyphus on the I Can Keep Going page ("sisyphus": true; js/sisyphus.js).
+   Colored from the theme: the boulder takes the accent, he takes the text color. */
+.detail-sisyphus-section { padding: 26px 28px; }
+.sisyphus-panel { max-width: 900px; margin: 0 auto; }
+.sisyphus-panel svg { display: block; width: 100%; height: auto; max-height: 190px; overflow: visible; }
+.sisyphus-panel .sis-hill { fill: var(--surface-3); stroke: var(--border-strong); stroke-width: 1; }
+.sisyphus-panel .sis-wall { fill: var(--surface-2); stroke: var(--border-strong); stroke-width: 1.5; }
+.sisyphus-panel .sis-limbs { fill: none; stroke: var(--text-strong); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.sisyphus-panel .sis-head { fill: var(--text-strong); }
+.sisyphus-panel .sis-rock { fill: var(--accent); }
+.sisyphus-panel .sis-eye { fill: var(--bg); }
+.sisyphus-panel .sis-smile { stroke: var(--bg); stroke-width: 2; stroke-linecap: round; fill: none; }
+.sisyphus-panel .sis-caption { margin: 0.6rem 0 0; text-align: center; font-style: italic; font-size: 0.8rem; color: var(--muted); }
 .lichess-embed-container { display: flex; justify-content: center; }
 /* window-framed Lichess board (lichess-embed.js), shared by Clarice + About */
 .lichess-frame{
@@ -2762,7 +2776,7 @@ html.lab-locked .container { z-index: 1001; }
 @media (max-width: 480px){
   body { font-size: 14px; }
   .page-panel, .project-group, .lyrics-footer-content,
-  .project-detail .detail-header, .detail-lichess-section,
+  .project-detail .detail-header, .detail-lichess-section, .detail-sisyphus-section,
   .detail-gallery-section, .error-content { padding: 18px 18px; }
   .hero-content { padding: 22px 16px 28px; }
   .footer-bottom::before { content: "$"; }
