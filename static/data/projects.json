@@ -35,7 +35,7 @@
       "date": "2026-09",
       "rank": 1,
       "subcategory": "Other Software",
-      "homeFeaturedRank": 3
+      "homeFeaturedRank": 4
     },
     {
       "id": "steady",
@@ -117,7 +117,7 @@
       "rank": 1,
       "subcategory": "Websites",
       "homeFeatured": true,
-      "homeFeaturedRank": 2
+      "homeFeaturedRank": 3
     },
     {
       "id": "acqua-lenta",
@@ -153,7 +153,9 @@
       "featured": false,
       "date": "2026-12",
       "rank": 2,
-      "subcategory": "Websites"
+      "subcategory": "Websites",
+      "homeFeatured": true,
+      "homeFeaturedRank": 2
     },
     {
       "id": "lidar-lense",
