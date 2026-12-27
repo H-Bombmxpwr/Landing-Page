@@ -1,12 +1,22 @@
 {# A small animation borrowed from the project itself, built into its page.
    "showpiece": {id, label} in projects.json picks it, js/showpieces/<id>.js runs
-   it, and each one has its own spot: detail.html calls at('<spot>') in each of
+   it (detail.html lists the few that need more than one script), and each one has its own spot: detail.html calls at('<spot>') in each of
    them and only the matching piece draws. label describes a canvas piece. #}
 {% set spots = {
     'train': 'above',         'swears': 'header',    'taylor': 'header',
     'gondolier': 'between',   'poster': 'image',     'carve': 'text',
-    'flappy': 'finale',
+    'flappy': 'finale',      'steady': 'header',     'lidar': 'between',
+    'caissa': 'below',        'clarice': 'finale',    'clarence': 'links',
+    'dj': 'header',           'ti': 'keypad',
 } %}
+{# a recording on a phone; real app, made-up data #}
+{% macro phone(kind, clip, label) %}
+<div class="sp-phone sp-phone--{{ kind }}">
+    <video src="{{ url_for('static', filename='video/showpieces/' ~ clip ~ '.mp4') }}"
+           poster="{{ url_for('static', filename='video/showpieces/' ~ clip ~ '.webp') }}"
+           aria-label="{{ label }}" muted loop playsinline preload="none"></video>
+</div>
+{% endmacro %}
 {% macro at(spot, project) %}
 {% set piece = project.showpiece %}
 {% if piece and spots[piece.id] == spot %}
@@ -30,7 +40,6 @@
 {% elif piece.id == 'gondolier' %}
 <div class="sp-canal sp-bleed" data-showpiece="gondolier">
     <canvas role="img" aria-label="{{ piece.label }}"></canvas>
-    <p class="sp-canal-caption">Fares pay double.</p>
 </div>
 
 {% elif piece.id == 'poster' %}
@@ -48,11 +57,76 @@
 
 {% elif piece.id == 'flappy' %}
 <div class="sp-stage" data-showpiece="flappy" data-head="{{ image_url('images/showpieces/peyton-head.png') }}">
-    <h2 class="sp-stage-sign">Peyton Flappy <span>the show must go on</span></h2>
+    <h2 class="sp-stage-sign">Peyton Flappy</h2>
     <div class="sp-stage-floor">
         <canvas tabindex="0" role="application" aria-label="{{ piece.label }}"></canvas>
         <span class="sp-stage-curtain" aria-hidden="true"></span><span class="sp-stage-curtain" aria-hidden="true"></span>
     </div>
+</div>
+
+{% elif piece.id == 'steady' %}
+<div class="sp-pair" data-showpiece="steady">
+    {{ phone('ios', 'steady-ios', 'Steady on iPhone, going through its tabs') }}
+    {{ phone('android', 'steady-android', 'Steady on Android, going through its tabs') }}
+</div>
+
+{% elif piece.id == 'lidar' %}
+<div class="sp-scan sp-bleed" data-showpiece="lidar">
+    <canvas role="img" aria-label="{{ piece.label }}"></canvas>
+    {{ phone('ios', 'lidar', 'LiDAR Lense boxing a plant, a chair, a cup and a table with their distances') }}
+    <p class="sp-scan-caption">The real app in a simulated room.</p>
+</div>
+
+{% elif piece.id == 'caissa' %}
+{# the evaluation graph runs the width of the window #}
+<div class="sp-caissa sp-bleed" data-showpiece="caissa" data-pieces="{{ url_for('static', filename='vendor/chess-pieces/') }}">
+    <div class="sp-caissa-table">
+        <div class="sp-caissa-play">
+            <div class="sp-caissa-bar" aria-hidden="true"><i></i></div>
+            <div class="sp-caissa-board" role="img" aria-label="{{ piece.label }}"></div>
+        </div>
+        <div class="sp-caissa-score">
+            <h2>Paul Morphy <span>vs. Duke Karl and Count Isouard</span></h2>
+            <p class="sp-caissa-engine"><b class="sp-caissa-eval"></b> Stockfish 19, depth 20</p>
+            <div class="sp-caissa-lines"></div>
+            <p class="sp-caissa-status"></p>
+            <div class="sp-caissa-moves"></div>
+        </div>
+    </div>
+    <div class="sp-caissa-graph" title="Stockfish's evaluation"></div>
+</div>
+
+{% elif piece.id == 'clarice' %}
+<div class="sp-clarice page-panel" data-showpiece="clarice" data-pieces="{{ url_for('static', filename='vendor/chess-pieces/') }}">
+    <h2 class="gallery-header"><i class="fas fa-chess"></i> Play Clarice</h2>
+    <div class="sp-clarice-table">
+        <div class="sp-clarice-board" role="group" aria-label="{{ piece.label }}"></div>
+        <div class="sp-clarice-chat">
+            <div class="sp-clarice-log" role="log" aria-label="Game chat"></div>
+            <div class="sp-clarice-chips">
+                <button type="button">kid</button><button type="button">caro</button><button type="button">english</button><button type="button" data-hints>hints on</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% elif piece.id == 'clarence' %}
+<div class="sp-discord" data-showpiece="clarence" data-avatar="{{ image_url(project.iconImagePath) }}">
+    <p class="sp-discord-channel"><span>#</span> bot-commands</p>
+    <div class="sp-discord-log" role="group" aria-label="{{ piece.label }}"></div>
+    <div class="sp-discord-chips"></div>
+</div>
+
+{% elif piece.id == 'dj' %}
+<div class="sp-dj" data-showpiece="dj"><canvas role="img" aria-label="{{ piece.label }}"></canvas></div>
+
+{% elif piece.id == 'ti' %}
+{# the project image above is the screen #}
+<div class="sp-ti" data-showpiece="ti" data-label="{{ piece.label }}">
+    <button type="button" data-key="prgm">prgm</button>
+    <button type="button" data-key="up" aria-label="Up">▲</button>
+    <button type="button" data-key="down" aria-label="Down">▼</button>
+    <button type="button" data-key="enter">enter</button>
 </div>
 {% endif %}
 

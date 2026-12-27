@@ -36,6 +36,7 @@
                     {{ showpiece.at('image', project) }}
                     <div class="image-zoom-hint"><i class="fas fa-expand"></i></div>
                 </div>
+                {{ showpiece.at('keypad', project) }}
             </div>
         </div>
 
@@ -74,20 +75,15 @@
                 {% endif %}
             </div>
 
-            {% if lab_links %}
-            <div class="detail-lab">
-                <span class="detail-lab-label"><i class="fas fa-flask"></i> try it in the lab:</span>
-                {% for sim in lab_links %}
-                <a href="{{ url_for('lab', sim_id=sim.id) }}" title="{{ sim.summary }}">{{ sim.title }} <i class="fas fa-arrow-right"></i></a>
-                {% endfor %}
-            </div>
-            {% endif %}
+            {{ showpiece.at('links', project) }}
 
             {% for repo in github_repos %}
             <div class="github-stats" data-github-repo="{{ repo.slug }}"{% if repo.label %} data-github-label="{{ repo.label }}"{% endif %} hidden></div>
             {% endfor %}
         </div>
     </div>
+
+    {{ showpiece.at('below', project) }}
 
     {% if video_id %}
     <div class="detail-video-section page-panel" id="project-video">
@@ -221,7 +217,11 @@
 {% endif %}
 {% if project.showpiece %}
 <script src="{{ url_for('static', filename='js/showpieces/showpiece.js') }}" defer></script>
-<script src="{{ url_for('static', filename='js/showpieces/' ~ project.showpiece.id ~ '.js') }}" defer></script>
+{% for script in {
+    'steady': ['phones'], 'lidar': ['phones', 'lidar'], 'caissa': ['chess', 'caissa'], 'clarice': ['chess', 'clarice'],
+}.get(project.showpiece.id, [project.showpiece.id]) %}
+<script src="{{ url_for('static', filename='js/showpieces/' ~ script ~ '.js') }}" defer></script>
+{% endfor %}
 {% endif %}
 <script type="application/json" id="project-detail-data">
 {

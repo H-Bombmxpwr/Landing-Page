@@ -1,26 +1,28 @@
 // The word counter from Swears in Songs (H-Bombmxpwr/song-swears), under its neon
-// title. Lyrics run past a line; every swear that crosses it gets bleeped and
-// counted. The song is made up, and so is the swearing.
+// title. Lines run past a mark; every swear that crosses it gets bleeped and
+// counted. The songs are the ones on /lyrics (static/data/lyrics.json) that
+// swear somewhere, a line or two from each; when that list changes, add here.
 (function () {
     'use strict';
     const { root, reduced, loop } = window.Showpiece;
 
-    const SONG = [
-        'Woke up late and the #@%! bus was gone',
-        'Dropped my toast on the #@%! lawn',
-        'Stubbed my toe on the $&!# door',
-        "Now I don't like doors no more",
-        'Oh, what a #@%! day (what a day)',
-        'What a lovely *!@$ day (hey hey)',
-        'The cat threw up in my good left shoe',
-        'I said $&!#, and the cat said it too',
-        "Called my mom and I didn't swear",
-        'Not one word, not one, I swear',
-        'Then she said "what the #@%! did you do to your hair"',
-        'Oh, what a *!@$ day (what a day)',
-        'What a #@%! lovely day',
+    const LINES = [
+        ["No, I know, and I'll fuck off", "That's So True, Gracie Abrams"],
+        ['Damn, my car still smells like marijuana', '8TEEN, Khalid'],
+        ["Let's do all the stupid shit that young kids do", '8TEEN, Khalid'],
+        ['Fucking waster I suppose', 'Sometimes, Gerry Cinnamon'],
+        ['Skinny ass frame, size eleven Nike', 'California, Berhana'],
+        ['Bitch, I got my money in the back like', 'California, Berhana'],
+        ["Ah, hell yeah, I'll be out soon", 'Michael in the Bathroom, George Salazar'],
+        ['Shit gets weird when you talk about it', 'Photo ID, Remi Wolf & Dominic Fike'],
+        ['Bitch, you fell asleep too fast', 'Photo ID, Remi Wolf & Dominic Fike'],
+        ["Mm-hmm, that's that shit", 'Champion, Kanye West'],
+        ["It's all the fucking same", 'You Keep Me Waiting, Snoh Aalegra'],
+        ["Who don't give a flyin' fuck who ain't not feelin' him", 'Vaudeville Villain, Viktor Vaughn'],
+        ["Throw down the key, y'all know how shit be", 'Vaudeville Villain, Viktor Vaughn'],
     ];
-    const SWEAR = /([#$*][@&!][%!@][!#$])/;
+    const SWEAR = /\b(fuck(?:ing)?|shit|bitch|damn|ass|hell)\b/i;
+    const mask = word => '$%#@!&*'.repeat(2).slice(word.length % 3, word.length % 3 + word.length);   // $#@!, as long as the word
     const SPEED = 75;
 
     const view = root.querySelector('.sp-swears-view');
@@ -35,14 +37,14 @@
         reel.appendChild(span);
         return span;
     }
-    SONG.forEach(line => {
+    LINES.forEach(([line, song]) => {
         line.split(SWEAR).forEach(part => {
             if (!part) return;
             const swear = SWEAR.test(part);
-            const el = add(part, swear ? 'sp-swears-word' : '');
+            const el = add(swear ? mask(part) : part, swear ? 'sp-swears-word' : '');
             if (swear) swears.push({ el, done: false });
         });
-        add('   ♪   ', 'sp-swears-gap');
+        add(`   ♪ ${song}      `, 'sp-swears-gap');
     });
 
     let total = 0;

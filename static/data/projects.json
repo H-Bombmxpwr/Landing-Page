@@ -26,6 +26,10 @@
       "videoLink": "",
       "hasDownload": true,
       "downloadLink": "https://caissa.hxr.life/",
+      "showpiece": {
+        "id": "caissa",
+        "label": "Morphy's Opera Game being analyzed move by move, with arrows for the engine's best moves"
+      },
       "featured": true,
       "homeFeatured": true,
       "date": "2026-09",
@@ -69,6 +73,9 @@
       "videoLink": "",
       "hasDownload": true,
       "downloadLink": "https://h-bombmxpwr.github.io/steady/",
+      "showpiece": {
+        "id": "steady"
+      },
       "featured": true,
       "homeFeatured": true,
       "date": "2025-09",
@@ -174,6 +181,10 @@
       "videoLink": "",
       "hasDownload": false,
       "downloadLink": "",
+      "showpiece": {
+        "id": "lidar",
+        "label": "LiDAR pulses spreading over a room made of dots, colored by distance"
+      },
       "featured": false,
       "date": "2024-05",
       "rank": 2,
@@ -302,6 +313,10 @@
       "videoLink": "",
       "hasDownload": false,
       "downloadLink": "",
+      "showpiece": {
+        "id": "dj",
+        "label": "Six tracks downloading at once, then one of them playing on a DJ deck"
+      },
       "featured": false,
       "date": "2023-08",
       "rank": 2,
@@ -329,6 +344,10 @@
       "videoLink": "",
       "hasDownload": false,
       "downloadLink": "",
+      "showpiece": {
+        "id": "clarence",
+        "label": "A Discord channel where Clarence answers commands"
+      },
       "featured": false,
       "date": "2021-08",
       "rank": 1,
@@ -356,6 +375,10 @@
       "videoLink": "",
       "hasDownload": false,
       "downloadLink": "",
+      "showpiece": {
+        "id": "ti",
+        "label": "A TI-84 running AHQUAD, CLOCK, LIAM, PIZZA and SIERTRI"
+      },
       "featured": false,
       "date": "2017-01",
       "rank": 3,
@@ -490,6 +513,10 @@
       "videoLink": "",
       "hasDownload": false,
       "downloadLink": "",
+      "showpiece": {
+        "id": "clarice",
+        "label": "A chess board. Play a game against Clarice"
+      },
       "featured": false,
       "date": "2026-02",
       "rank": 2,

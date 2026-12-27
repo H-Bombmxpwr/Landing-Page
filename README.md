@@ -27,15 +27,17 @@ circuit-board background.
   detail pages with galleries, GitHub stats and links. All of it comes
   from `static/data/projects.json`. A project can carry a paper, shown
   as a scrollable page-by-page reader with no download (see below).
-  Website projects also carry a small animation taken from the site itself
-  (a gondolier, a seam carver, a playable Peyton Flappy…), built into a
-  different spot on each page: `"showpiece": {"id", "label"}` in
+  Website, app and software projects also carry something small taken from
+  the project itself (a gondolier, a playable Peyton Flappy, Steady running
+  on two phones, a game against Clarice, a TI-84 with the real programs…),
+  built into a different spot on each page: `"showpiece": {"id", "label"}` in
   `projects.json`, markup and spots in `templates/partials/showpiece.html`,
-  scripts in `static/js/showpieces/`.
+  scripts in `static/js/showpieces/`, phone recordings in
+  `static/video/showpieces/`.
 - **Lab:** browser simulations, one at a time with its own URL
   (`/lab/<id>`): a ripple-carry adder, an RC filter, an XY scope, Game of
   Life, Fourier epicycles, a Mandelbrot zoom and more. Each has a short
-  note and links to related projects, which link back. The list, notes
+  note and links to related projects. The list, notes
   and links live in `LAB_SIMS` in `app.py`.
 - **About:** a terminal-style intro, an interactive ASCII portrait and a
   contact form that emails through Resend. Live sections update
@@ -157,7 +159,9 @@ redeploys.
 by Nicholas Carlini is vendored under GPL-3.0 in `static/vendor/doom-clone/`
 and embedded through an iframe. The rest of the site is not covered by
 that license. [Oswald](https://github.com/googlefonts/OswaldFont) is
-vendored under the SIL Open Font License in `static/vendor/oswald/`.
+vendored under the SIL Open Font License in `static/vendor/oswald/`. The
+chess pieces in `static/vendor/chess-pieces/` are RhosGFX's, by way of
+lichess, under CC0.
 
 ## License
 

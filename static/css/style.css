@@ -1885,7 +1885,6 @@ body:has(.sp-bleed) { overflow-x: clip; }
 /* Acqua Lenta: a canal between the title and the rest */
 .sp-canal { position: relative; margin-top: -14px; margin-bottom: 24px; }
 .sp-canal canvas { cursor: pointer; }
-.sp-canal-caption { position: absolute; left: 0; right: 0; bottom: 5px; margin: 0; text-align: center; font-style: italic; font-size: 0.78rem; color: var(--text); pointer-events: none; }
 
 /* This site: the header box is the track. 14 rows: 4 of smoke, 10 of train */
 .sp-train { position: relative; margin-top: -24px; font-size: 9px; }
@@ -1957,7 +1956,6 @@ body:has(.sp-bleed) { overflow-x: clip; }
   text-align: center; text-transform: uppercase; letter-spacing: 0.12em; font-size: 1.15rem; line-height: 1.4;
   color: var(--text-strong); background: #1a0a0d; border: 5px dotted var(--accent);
 }
-.sp-stage-sign span { display: block; font-size: 0.72rem; font-weight: 400; letter-spacing: 0.04em; text-transform: none; color: var(--accent); }
 .sp-stage-floor { position: relative; overflow: hidden; border: 1px solid var(--accent-dim); }
 .sp-stage-floor canvas { cursor: pointer; touch-action: manipulation; }
 .sp-stage-floor canvas:focus-visible { outline-offset: -3px; }
@@ -1969,6 +1967,163 @@ body:has(.sp-bleed) { overflow-x: clip; }
 }
 .sp-stage-curtain:last-child { left: auto; right: 0; transform-origin: right; }
 .sp-stage.is-open .sp-stage-curtain { transform: scaleX(0.07); }
+
+/* quick taps are presses here, not a double-tap zoom */
+[data-showpiece] button { touch-action: manipulation; }
+@media (pointer: coarse) {
+  .sp-caissa-moves button, .sp-discord-chips button, .sp-discord-buttons button, .sp-clarice-chips button { min-height: 38px; }
+  .sp-ti button { min-height: 44px; }
+}
+
+/* Phones playing a recording of the app */
+.sp-phone {
+  position: relative; display: block; flex: none; width: 168px; padding: 5px; overflow: hidden;
+  border: 1px solid #4a4f57; border-radius: 30px; background: #0b0c0e; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+}
+.sp-phone video { display: block; width: 100%; height: auto; border-radius: 24px; background: #000; }
+.sp-phone--ios video { aspect-ratio: 440 / 956; }
+.sp-phone--android { border-radius: 22px; }
+.sp-phone--android video { aspect-ratio: 440 / 978; border-radius: 17px; }
+.sp-phone--android::after { content: ""; position: absolute; top: 10px; left: 50%; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: #000; }
+
+/* Steady: both phones in the title box */
+.sp-pair { display: flex; align-items: flex-start; justify-content: center; gap: 16px; margin-top: 26px; }
+.sp-pair .sp-phone--android { margin-top: 26px; }
+@media (max-width: 420px) { .sp-pair .sp-phone { width: 46%; } }
+@media (min-width: 861px) {
+  .has-steady .detail-header { position: relative; min-height: 446px; padding-right: 440px; }
+  .sp-pair { position: absolute; top: 28px; right: 36px; margin: 0; }
+}
+
+/* LiDAR Lense: the phone, and what it's scanning */
+.sp-scan { position: relative; margin-top: -14px; margin-bottom: 24px; }
+.sp-scan .sp-phone { position: absolute; top: 22px; left: 50%; margin-left: -84px; }
+.sp-scan-caption { position: absolute; left: 0; right: 0; bottom: 6px; margin: 0; text-align: center; font-size: 0.75rem; color: var(--muted); pointer-events: none; }
+
+/* Chess boards (js/showpieces/chess.js) */
+.sp-board { position: relative; display: grid; grid-template-columns: repeat(8, 1fr); aspect-ratio: 1; user-select: none; }
+.sp-board > :not(.sp-board-men) { position: relative; aspect-ratio: 1; min-width: 0; padding: 0; border: 0; border-radius: 0; background: var(--sq-light); }
+.sp-board > .is-dark { background: var(--sq-dark); }
+.sp-board > .is-last::before, .sp-board > .is-picked::before { content: ""; position: absolute; inset: 0; background: var(--sq-last); }
+.sp-board > .is-target::after { content: ""; position: absolute; inset: 34%; border-radius: 50%; background: rgba(20, 30, 20, 0.42); }
+.sp-board > button { cursor: pointer; }
+.sp-board > button:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+.sp-board-men { position: absolute; inset: 0; pointer-events: none; }
+.sp-board-men img { position: absolute; left: 0; top: 0; width: 12.5%; height: 12.5%; transition: transform 0.28s var(--ease); }
+@media (prefers-reduced-motion: reduce) { .sp-board-men img { transition: none; } }
+
+/* Caissa: in the app's green and cream, over the evaluation graph */
+.sp-caissa { position: relative; overflow: clip; margin-top: 30px; margin-bottom: 34px; padding: 30px 0 120px; background: #16261f; color: #efe9da; }
+.sp-caissa-table { position: relative; z-index: 1; display: flex; gap: 34px; width: min(980px, calc(100% - 40px)); margin: 0 auto; }
+.sp-caissa-board { --sq-light: #f1ecdd; --sq-dark: #6f9079; --sq-last: rgba(233, 184, 60, 0.5); flex: none; width: 400px; }
+.sp-caissa-play { display: flex; flex: none; align-self: flex-start; gap: 8px; }
+.sp-caissa-bar { position: relative; flex: none; width: 14px; background: #35463d; }
+.sp-caissa-bar i { position: absolute; left: 0; right: 0; bottom: 0; height: var(--white, 50%); background: #f1ecdd; transition: height 0.5s var(--ease); }
+.sp-caissa-bar::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: #e9b83c; }
+.sp-caissa-arrows { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.sp-caissa-arrows path { fill: #3f7fb5; opacity: 0.5; animation: sp-arrow 0.3s var(--ease) 1s backwards; }
+.sp-caissa-arrows .is-1 { animation-delay: 0.75s; }
+.sp-caissa-arrows .is-0 { fill: #15781b; opacity: 0.8; animation-delay: 0.45s; }
+@keyframes sp-arrow { from { opacity: 0; } }
+.sp-caissa-engine { display: flex; align-items: baseline; gap: 12px; margin: 10px 0 8px; font-size: 0.76rem; color: #b9c7bd; }
+.sp-caissa-eval { min-width: 3.4em; font-size: 1.5rem; color: #fff; }
+.sp-caissa-lines { height: 84px; border: solid #35493f; border-width: 1px 0; }
+.sp-caissa-lines p { margin: 0; overflow: hidden; line-height: 27px; font-size: 0.8rem; white-space: nowrap; text-overflow: ellipsis; color: #d5dccf; animation: sp-line 0.3s var(--ease) 1s backwards; }
+.sp-caissa-lines .is-1 { animation-delay: 0.75s; }
+.sp-caissa-lines .is-0 { animation-delay: 0.45s; }
+.sp-caissa-lines b { display: inline-block; width: 4.2em; color: #8fbbe0; }
+.sp-caissa-lines .is-0 b { color: #7fd085; }
+@keyframes sp-line { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) { .sp-caissa-lines p, .sp-caissa-arrows path { animation: none; } }
+.sp-caissa-score { flex: 1; min-width: 0; }
+.sp-caissa-score h2 { margin: 0; font-size: 1.15rem; color: #fff; }
+.sp-caissa-score h2 span { font-weight: 400; font-size: 0.85rem; color: #b9c7bd; }
+.sp-caissa-status { margin: 12px 0 10px; font-size: 0.85rem; color: #e9b83c; }
+.sp-caissa-moves { position: relative; display: grid; grid-template-columns: 2.4em 1fr 1fr; gap: 2px 6px; align-items: center; max-height: 168px; overflow: hidden auto; font-size: 0.85rem; scrollbar-width: thin; scrollbar-color: #6f9079 transparent; }
+.sp-caissa-moves span { color: #8fa597; }
+.sp-caissa-moves button { padding: 3px 8px; border: 0; text-align: left; text-transform: none; font: inherit; color: #efe9da; background: none; cursor: pointer; }
+.sp-caissa-moves button:hover { background: rgba(255, 255, 255, 0.08); }
+.sp-caissa-moves button.is-now { color: #16261f; background: #e9b83c; }
+.sp-caissa-graph { position: absolute; left: 0; right: 0; bottom: 0; height: 100px; cursor: pointer; }
+.sp-caissa-graph svg { display: block; width: 100%; height: 100%; }
+.sp-caissa-graph polygon { fill: #efe9da; opacity: 0.16; }
+.sp-caissa-graph path { stroke: #efe9da; opacity: 0.2; vector-effect: non-scaling-stroke; }
+.sp-caissa-graph polyline { fill: none; stroke: #efe9da; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.sp-caissa-graph i { position: absolute; width: 11px; height: 11px; margin: -5.5px; border-radius: 50%; background: #e9b83c; transition: left 0.28s, top 0.28s; }
+@media (max-width: 720px) {
+  .sp-caissa-table { flex-direction: column; gap: 18px; width: min(400px, calc(100% - 36px)); }
+  .sp-caissa-play { align-self: stretch; }
+  .sp-caissa-board { flex: 1; align-self: flex-start; min-width: 0; width: auto; }
+  .sp-caissa-moves { max-height: 112px; }
+}
+
+/* Clarice: a board and the game's chat */
+.sp-clarice { padding: 26px 28px; }
+.sp-clarice-table { display: flex; gap: 22px; }
+.sp-clarice-board { --sq-light: #f0d9b5; --sq-dark: #b58863; --sq-last: rgba(155, 199, 0, 0.42); flex: none; width: min(100%, 440px); align-self: start; }
+.sp-clarice-chat { flex: 1; display: flex; flex-direction: column; min-width: 0; height: 440px; border: 1px solid var(--border-strong); background: var(--surface-2); font-size: 0.85rem; }
+.sp-clarice-log { flex: 1; overflow: hidden auto; padding: 14px 16px; }
+.sp-clarice-log p { margin: 0 0 10px; line-height: 1.6; color: var(--text); }
+.sp-clarice-log b { color: var(--accent); }
+.sp-clarice-log .is-you b { color: var(--text-strong); }
+.sp-clarice-chips, .sp-discord-chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px; border-top: 1px solid var(--border); }
+.sp-clarice-chips button { padding: 6px 12px; border: 1px solid var(--border-strong); font: inherit; color: var(--accent); background: var(--bg); cursor: pointer; }
+.sp-clarice-chips button:hover { border-color: var(--accent); }
+@media (max-width: 860px) { .sp-clarice-table { flex-direction: column; } .sp-clarice-board { align-self: center; } .sp-clarice-chat { flex: none; height: 270px; } }
+@media (max-width: 480px) { .sp-clarice { padding: 20px 16px; } }
+
+/* Clarence: a Discord channel, in Discord's colors */
+.sp-discord { position: relative; margin-top: 20px; overflow: hidden; border: 1px solid #1e1f22; border-radius: 8px; background: #313338; color: #dbdee1; font-family: system-ui, sans-serif; font-size: 0.88rem; line-height: 1.4; }
+.sp-discord p { margin: 0; white-space: pre-line; }
+.sp-discord-channel { padding: 10px 14px; border-bottom: 1px solid #232428; font-weight: 600; color: #f2f3f5; }
+.sp-discord-channel span { color: #80848e; }
+.sp-discord-log { height: 330px; overflow: hidden auto; padding: 14px; scrollbar-width: thin; scrollbar-color: #1a1b1e transparent; }
+.sp-discord-msg { display: flex; gap: 12px; margin-bottom: 16px; }
+.sp-discord-msg > img { flex: none; width: 38px; height: 38px; margin-top: 2px; border-radius: 50%; background: #fff; }
+.sp-discord-msg > div { min-width: 0; }
+.sp-discord-used { font-size: 0.76rem; color: #b5bac1; }
+.sp-discord-used span { color: #a9b4ff; }
+.sp-discord-who { font-weight: 600; color: #f2f3f5; }
+.sp-discord-who i { margin-left: 2px; padding: 1px 5px; border-radius: 3px; font-size: 0.62rem; font-style: normal; vertical-align: 1px; color: #fff; background: #5865f2; }
+.sp-discord code { padding: 1px 4px; border-radius: 3px; background: #1e1f22; }
+.sp-discord-emoji { display: grid; grid-template-columns: repeat(14, 14px); gap: 1.5px; margin-top: 6px; }
+.sp-discord-emoji i { height: 14px; border-radius: 2.5px; }
+.sp-discord-embed { display: grid; gap: 3px; max-width: 340px; margin-top: 4px; padding: 10px 14px; border-left: 4px solid; border-radius: 4px; background: #2b2d31; }
+.sp-discord-embed small { font-size: 0.7rem; color: #b5bac1; }
+.sp-discord-title { font-weight: 700; color: #f2f3f5; }
+.sp-discord-big { font-size: 1.5rem; font-weight: 700; color: #f2f3f5; }
+.sp-discord-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.sp-discord-buttons button { padding: 6px 14px; border: 0; border-radius: 4px; text-transform: none; font: 500 0.82rem system-ui, sans-serif; color: #fff; cursor: pointer; }
+.sp-discord-buttons button:hover { filter: brightness(1.15); }
+.sp-discord-buttons button:disabled { opacity: 0.5; cursor: default; }
+.sp-discord-chips { border-color: #232428; }
+.sp-discord-chips button { padding: 5px 10px; border: 0; border-radius: 4px; font: 0.82rem system-ui, sans-serif; color: #dbdee1; background: #404249; cursor: pointer; }
+.sp-discord-chips button:hover { background: #5865f2; color: #fff; }
+.sp-discord-cards { position: absolute; inset: 40px 0 52px; overflow: hidden; pointer-events: none; transition: opacity 0.4s; }
+.sp-discord-cards.is-gone { opacity: 0; }
+.sp-discord-cards span {
+  position: absolute; left: var(--x); top: var(--y); width: 34px; height: 46px; padding: 2px 4px; border-radius: 4px; font-weight: 700; font-size: 0.78rem;
+  color: #111; background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5); transform: rotate(var(--r)); animation: sp-card 0.9s cubic-bezier(0.3, 0.6, 0.4, 1) backwards;
+}
+.sp-discord-cards .is-red { color: #c22; }
+@keyframes sp-card { from { top: -70px; left: 50%; transform: rotate(0); } }
+@media (prefers-reduced-motion: reduce) { .sp-discord-cards span { animation: none; } }
+
+/* DJ library: waveforms along the bottom of the title box */
+.has-dj .detail-header { padding-bottom: 0; }
+.sp-dj { margin: 24px -28px 0; border-top: 1px solid var(--border); background: var(--bg); }
+@media (max-width: 480px) { .sp-dj { margin-left: -18px; margin-right: -18px; } }
+
+/* TI programs: the project image becomes the calculator's screen */
+.has-ti .detail-image-panel { width: min(100%, 400px); margin: 26px auto; align-self: start; padding: 26px 26px 22px; border: 1px solid #3b3f46; border-radius: 26px 26px 40px 40px; background: linear-gradient(#2a2d33, #17191c); }
+.has-ti .detail-image-container { cursor: default; border: 6px solid #0b0c0d; border-radius: 6px; }
+.has-ti .image-zoom-hint { display: none; }
+.sp-ti-screen { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sp-ti { display: grid; grid-template-columns: 1fr 0.7fr 0.7fr 1fr; gap: 12px; margin-top: 22px; }
+.sp-ti button { display: grid; place-items: center; padding: 10px 0; text-transform: none; border: 0; border-radius: 7px; font: 600 0.8rem var(--mono); color: #f3f3f3; background: #4a4e56; box-shadow: 0 3px 0 #0c0d0f; cursor: pointer; }
+.sp-ti button:last-child { background: #2f62b5; }
+.sp-ti button:active { transform: translateY(2px); box-shadow: 0 1px 0 #0c0d0f; }
+.sp-ti button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 .lichess-embed-container { display: flex; justify-content: center; }
 /* window-framed Lichess board (lichess-embed.js), shared by Clarice + About */
@@ -2175,19 +2330,6 @@ body:has(.sp-bleed) { overflow-x: clip; }
 .lab-related i { font-size: 0.65rem; }
 .lab-card--full .lab-about { display: none; }
 
-/* "try it in the lab" links on a project page */
-.detail-lab{
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 6px 16px;
-  margin-top: 16px;
-  font-size: 0.8rem;
-}
-.detail-lab-label { color: var(--muted); }
-.detail-lab a { color: var(--accent); text-decoration: none; }
-.detail-lab a:hover { color: var(--accent-bright); text-decoration: underline; }
-.detail-lab a i { font-size: 0.65rem; }
 .lab-card{
   display: flex;
   flex-direction: column;

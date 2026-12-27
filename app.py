@@ -46,7 +46,7 @@ HOMETOWN_FLAG = 'images/flags/chicago_flag.png'
 # LAB
 # One entry per simulation on /lab, in the order the index lists them. `id`
 # matches the card's data-trinket in templates/lab.html. `related` holds
-# project ids from projects.json; each related project's page links back here.
+# project ids from projects.json, linked from the sim's page.
 # ============================================
 SHOW_PARKER = False  # the Parker Solar Probe model is built but hidden
 
@@ -128,10 +128,6 @@ def lab_sims():
     """The simulations currently on /lab, in index order."""
     return [s for s in LAB_SIMS if s['id'] != 'parker' or SHOW_PARKER]
 
-
-def lab_sims_for_project(project_id):
-    """Lab simulations that list this project as related."""
-    return [s for s in lab_sims() if project_id in s['related']]
 
 # ============================================
 # VISITOR COUNTER (SQLite-backed)
@@ -938,7 +934,6 @@ def project_detail(project_id):
                          hero_wide=project.get('heroWide', is_wide_image(project.get('iconImagePath', ''))),
                          video_id=youtube_id(project.get('videoLink', '')) if project.get('hasVideo') else None,
                          github_repos=project_github_repos(project),
-                         lab_links=lab_sims_for_project(project_id),
                          paper_pages=get_paper_pages(category, project_id),
                          active_page=category,
                          page_id='project-detail-page')
