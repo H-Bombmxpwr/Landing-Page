@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% import "partials/showpiece.html" as showpiece with context %}
 {% set meta_description = project.shortDescription or (project.description[0] if project.description else none) %}
 {% set og_image = project.iconImagePath %}
 {% set og_type = "article" %}
@@ -6,7 +7,8 @@
 {% block title %}{{ project.title }} | Hunter Baisden{% endblock %}
 
 {% block content %}
-<section class="page-shell project-detail">
+<section class="page-shell project-detail{% if project.showpiece %} has-{{ project.showpiece.id }}{% endif %}">
+    {{ showpiece.at('above', project) }}
     <div class="detail-header page-panel">
         <a href="{{ url_for('personal_projects') if project.category == 'personal' else url_for('academic_projects') }}" class="back-link">
             <i class="fas fa-arrow-left"></i>
@@ -22,13 +24,16 @@
             <span class="tag">{{ tag }}</span>
             {% endfor %}
         </div>
+        {{ showpiece.at('header', project) }}
     </div>
+    {{ showpiece.at('between', project) }}
 
     <div class="detail-layout{% if hero_wide %} detail-layout--wide{% endif %}">
         <div class="detail-image-side">
             <div class="page-panel detail-image-panel">
                 <div class="detail-image-container" onclick="openLightbox(0)">
                     <img src="{{ image_url(project.iconImagePath) }}" alt="{{ project.title }}" class="detail-main-image" loading="eager" decoding="async">
+                    {{ showpiece.at('image', project) }}
                     <div class="image-zoom-hint"><i class="fas fa-expand"></i></div>
                 </div>
             </div>
@@ -36,6 +41,7 @@
 
         <div class="detail-content-side page-panel">
             <div class="detail-description">
+                {{ showpiece.at('text', project) }}
                 {% for paragraph in project.description %}
                 <p>{{ paragraph }}</p>
                 {% endfor %}
@@ -166,6 +172,8 @@
     </div>
     {% endif %}
 
+    {{ showpiece.at('finale', project) }}
+
     {% if project.lichessUser %}
     <div class="detail-lichess-section page-panel">
         <h2 class="gallery-header"><i class="fas fa-chess"></i> Most Recent Game</h2>
@@ -210,6 +218,10 @@
 {% endif %}
 {% if project.sisyphus %}
 <script src="{{ url_for('static', filename='js/sisyphus.js') }}" defer></script>
+{% endif %}
+{% if project.showpiece %}
+<script src="{{ url_for('static', filename='js/showpieces/showpiece.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/showpieces/' ~ project.showpiece.id ~ '.js') }}" defer></script>
 {% endif %}
 <script type="application/json" id="project-detail-data">
 {

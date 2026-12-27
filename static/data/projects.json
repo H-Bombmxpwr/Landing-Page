@@ -101,6 +101,10 @@
       "videoLink": "",
       "hasDownload": false,
       "downloadLink": "",
+      "showpiece": {
+        "id": "poster",
+        "label": "The Queen Is Dead poster assembling itself: cover, colors, tracklist, then each of the five layouts"
+      },
       "featured": true,
       "date": "2022-11",
       "rank": 1,
@@ -135,6 +139,10 @@
       "videoLink": "",
       "hasDownload": false,
       "downloadLink": "",
+      "showpiece": {
+        "id": "gondolier",
+        "label": "A gondolier rows and sings until a speedboat goes by and its wake nearly tips him in"
+      },
       "featured": false,
       "date": "2026-12",
       "rank": 2,
@@ -195,6 +203,10 @@
       "videoLink": "",
       "hasDownload": false,
       "downloadLink": "",
+      "showpiece": {
+        "id": "carve",
+        "label": "Seam carving narrowing a picture of Bender one seam at a time, without touching Bender"
+      },
       "featured": false,
       "date": "2024-01",
       "rank": 3,
@@ -225,6 +237,10 @@
       "videoLink": "",
       "hasDownload": false,
       "downloadLink": "",
+      "showpiece": {
+        "id": "taylor",
+        "label": "The Taylor polynomial of sin(x) gaining terms, matching the curve further out each time"
+      },
       "featured": false,
       "date": "2026-01",
       "rank": 6,
@@ -254,6 +270,9 @@
       "videoLink": "",
       "hasDownload": false,
       "downloadLink": "",
+      "showpiece": {
+        "id": "swears"
+      },
       "featured": false,
       "date": "2022-09",
       "rank": 7,
@@ -369,6 +388,9 @@
       "videoLink": "",
       "hasDownload": false,
       "downloadLink": "",
+      "showpiece": {
+        "id": "train"
+      },
       "featured": false,
       "date": "2023-12",
       "rank": 6,
@@ -434,6 +456,10 @@
       "videoLink": "",
       "hasDownload": false,
       "downloadLink": "",
+      "showpiece": {
+        "id": "flappy",
+        "label": "Peyton Flappy, a playable game. Press space or click to flap between the curtains"
+      },
       "featured": false,
       "date": "2025-12",
       "rank": 5,

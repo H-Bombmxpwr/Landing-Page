@@ -6,6 +6,7 @@
  * it as long as they don't pretend they wrote it.
  *
  *   window.TerminalSL.run(outputEl, done)
+ *   window.TerminalSL.park(outputEl)       one still train, for reduced motion
  */
 (function () {
   var BODY = [
@@ -134,5 +135,12 @@
     }, STEP_MS);
   }
 
-  window.TerminalSL = { run: run };
+  function park(output) {
+    var pre = document.createElement('div');
+    pre.className = 'term-game term-sl';
+    pre.textContent = trainRows(0).join('\n');
+    output.appendChild(pre);
+  }
+
+  window.TerminalSL = { run: run, park: park };
 })();

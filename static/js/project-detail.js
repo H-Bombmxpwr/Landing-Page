@@ -120,17 +120,21 @@
   var NEST_HOLD_MS = 2500;
   var NEST_DELAY_MS = 1200;
   var HIDE_GRACE_MS = 15000;
+  var OPEN_MS = 900;   // strip grows, then scrolls into view
   var isTop = window.top === window.self;
   var nestLevel = parseInt(new URLSearchParams(window.location.search).get('nest'), 10) || 0;
   var liveBodies = [];
 
-  function launch(body) {
+  // loadDelay holds the site back while the strip opens, so a heavy page
+  // starting up doesn't stall the animation.
+  function launch(body, loadDelay) {
     var src = body.getAttribute('data-live-src');
     if (body.hasAttribute('data-live-self')) {
       src += (src.indexOf('?') === -1 ? '?' : '&') + 'nest=' + (nestLevel + 1);
     }
     var frame = document.createElement('iframe');
-    frame.src = src;
+    if (loadDelay) setTimeout(function () { if (frame.isConnected) frame.src = src; }, loadDelay);
+    else frame.src = src;
     if (body.hasAttribute('data-live-self')) {
       // Look, don't touch: no clicks, scrolling or keyboard focus inside.
       frame.setAttribute('tabindex', '-1');
@@ -199,7 +203,17 @@
     if (!btn) return;
     body._launchBtn = btn;
     liveBodies.push(body);
-    btn.addEventListener('click', function () { launch(body); });
+    btn.addEventListener('click', function () {
+      launch(body, OPEN_MS);
+      // The strip has just grown: once it's full size, bring it into view.
+      setTimeout(function () {
+        var frameBox = body.closest('.live-frame');
+        if (!body.classList.contains('is-live') || !frameBox) return;
+        if (frameBox.getBoundingClientRect().bottom <= window.innerHeight) return;
+        var calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        frameBox.scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' });
+      }, 400);
+    });
 
     if (body.hasAttribute('data-live-self') && nestLevel > 0) {
       // A nested copy: pin the frame just under the sticky site header

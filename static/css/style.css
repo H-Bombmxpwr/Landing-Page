@@ -1749,6 +1749,7 @@ input:focus, .select:focus, .num:focus{
 .detail-image-container:hover .image-zoom-hint { opacity: 1; }
 
 .detail-description p{
+  overflow-wrap: anywhere;
   color: var(--text);
   font-size: 0.95rem;
   line-height: 1.8;
@@ -1872,6 +1873,103 @@ input:focus, .select:focus, .num:focus{
 .sisyphus-panel .sis-eye { fill: var(--bg); }
 .sisyphus-panel .sis-smile { stroke: var(--bg); stroke-width: 2; stroke-linecap: round; fill: none; }
 .sisyphus-panel .sis-caption { margin: 0.6rem 0 0; text-align: center; font-style: italic; font-size: 0.8rem; color: var(--muted); }
+
+/* The animation built into each of the other website pages ("showpiece" in
+   projects.json; partials/showpiece.html, js/showpieces/). Each has its own spot. */
+[data-showpiece] canvas { display: block; width: 100%; }
+[data-showpiece] canvas:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+/* edge to edge across the window; clip, because 100vw counts the scrollbar */
+.sp-bleed { width: 100vw; margin-left: calc(50% - 50vw); }
+body:has(.sp-bleed) { overflow-x: clip; }
+
+/* Acqua Lenta: a canal between the title and the rest */
+.sp-canal { position: relative; margin-top: -14px; margin-bottom: 24px; }
+.sp-canal canvas { cursor: pointer; }
+.sp-canal-caption { position: absolute; left: 0; right: 0; bottom: 5px; margin: 0; text-align: center; font-style: italic; font-size: 0.78rem; color: var(--text); pointer-events: none; }
+
+/* This site: the header box is the track. 14 rows: 4 of smoke, 10 of train */
+.sp-train { position: relative; margin-top: -24px; font-size: 9px; }
+.sp-train-track { height: calc(14 * 1.25em); overflow: hidden; }
+.sp-train-track .term-sl { font-family: var(--mono); font-size: inherit; line-height: 1.25; white-space: pre; margin: 0; color: var(--text); }
+.sp-train-prompt { position: absolute; top: 26px; left: max(16px, calc(50% - 562px)); margin: 0; font-size: 0.9rem; color: var(--accent); }
+.sp-train-typed { color: var(--text-strong); white-space: pre; }
+.sp-train-caret { display: inline-block; width: 0.55em; height: 1.05em; margin-left: 1px; vertical-align: text-bottom; background: var(--accent); animation: sp-blink 1s steps(1) infinite; }
+@keyframes sp-blink { 50% { opacity: 0; } }
+
+/* Album Poster: over the main image */
+.sp-poster { position: absolute; inset: 0; background: var(--surface-3); }
+.has-poster .image-zoom-hint { z-index: 1; }
+
+/* Image Lab: in the text, which closes in as he gets narrower */
+.has-carve .detail-description { display: flow-root; }
+.sp-carve { float: right; width: 220px; margin: 6px 0 12px 24px; overflow: hidden; }
+.sp-carve button { display: block; padding: 0; border: 0; background: none; cursor: pointer; }
+.sp-carve button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.sp-carve canvas { width: 220px; }
+.sp-carve figcaption { margin-top: 6px; text-align: center; font-size: 0.75rem; white-space: nowrap; color: var(--muted); }
+@media (max-width: 620px) { .sp-carve { float: none; margin: 0 auto 16px; } }
+
+/* Taylor Series: plotted across the header, fading out under the title */
+.has-taylor .detail-header > * { position: relative; z-index: 1; }
+.has-taylor .detail-header > .sp-taylor {
+  position: absolute; z-index: 0; inset: 0; overflow: hidden; pointer-events: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent 38%, #000 62%);
+  mask-image: linear-gradient(90deg, transparent 38%, #000 62%);
+}
+@media (max-width: 760px) {
+  .project-detail.has-taylor .detail-header { padding-bottom: 190px; }
+  .has-taylor .detail-header > .sp-taylor { top: auto; height: 175px; -webkit-mask-image: none; mask-image: none; }
+}
+
+/* Swears in Songs: its neon sign, and the lyrics going by underneath */
+.has-swears .detail-title {
+  color: #fff;
+  text-shadow: 0 0 5px #fff, 0 0 20px #fe05e1, 0 0 40px #fe05e1;
+  animation: sp-flicker 3s infinite alternate;
+}
+@keyframes sp-flicker {
+  0%, 19%, 21%, 23%, 25%, 54%, 56%, 100% { text-shadow: 0 0 5px #fff, 0 0 20px #fe05e1, 0 0 40px #fe05e1; }
+  20%, 24%, 55% { text-shadow: none; }
+}
+.project-detail.has-swears .detail-header { padding-bottom: 0; }
+.sp-swears { display: flex; align-items: center; margin: 22px -28px 0; border-top: 1px solid var(--border); }
+.sp-swears-view { position: relative; flex: 1; min-width: 0; height: 52px; overflow: hidden; }
+/* the line where the bleeping happens */
+.sp-swears-view::after { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; background: #fe05e1; box-shadow: 0 0 10px #fe05e1; }
+.sp-swears-reel { position: absolute; left: 0; top: 0; line-height: 52px; white-space: pre; font-size: 0.95rem; color: var(--text); will-change: transform; }
+.sp-swears-gap { color: var(--dim); }
+.sp-swears-word { position: relative; display: inline-block; line-height: 1.7; padding: 0 5px; color: #ff7df0; font-weight: 600; }
+.sp-swears-word.is-bleeped { color: transparent; background: var(--accent); animation: sp-bleep 0.3s var(--ease); }
+.sp-swears-word.is-bleeped::after { content: "bleep"; position: absolute; inset: 0; display: grid; place-items: center; font-size: 0.72rem; color: var(--bg); }
+@keyframes sp-bleep { 0% { transform: scale(1.5) rotate(-5deg); } 100% { transform: none; } }
+.sp-swears-count { flex: none; margin: 0; padding: 0 20px; line-height: 52px; border-left: 1px solid var(--border); font-size: 0.82rem; color: var(--accent); }
+@media (max-width: 620px) {
+  .sp-swears { flex-direction: column; align-items: stretch; }
+  .sp-swears-view { flex: none; }
+  .sp-swears-count { border-left: 0; border-top: 1px solid var(--border); text-align: center; line-height: 36px; }
+}
+@media (max-width: 480px) { .sp-swears { margin-left: -18px; margin-right: -18px; } }
+
+/* peytonbaisden.com: a stage, with a sign over it and curtains that open */
+.sp-stage { margin: 34px 0 40px; }
+.sp-stage-sign {
+  position: relative; z-index: 2; width: fit-content; max-width: 92%; margin: 0 auto -14px; padding: 10px 26px;
+  text-align: center; text-transform: uppercase; letter-spacing: 0.12em; font-size: 1.15rem; line-height: 1.4;
+  color: var(--text-strong); background: #1a0a0d; border: 5px dotted var(--accent);
+}
+.sp-stage-sign span { display: block; font-size: 0.72rem; font-weight: 400; letter-spacing: 0.04em; text-transform: none; color: var(--accent); }
+.sp-stage-floor { position: relative; overflow: hidden; border: 1px solid var(--accent-dim); }
+.sp-stage-floor canvas { cursor: pointer; touch-action: manipulation; }
+.sp-stage-floor canvas:focus-visible { outline-offset: -3px; }
+.sp-stage-curtain {
+  position: absolute; top: 0; bottom: 0; left: 0; width: 50.5%; pointer-events: none; transform-origin: left;
+  border-bottom: 5px solid var(--accent);
+  background: repeating-linear-gradient(90deg, #3a0a10 0, #7a1822 14px, #a52030 28px, #7a1822 42px, #3a0a10 56px);
+  transition: transform 1.8s cubic-bezier(0.5, 0, 0.2, 1);
+}
+.sp-stage-curtain:last-child { left: auto; right: 0; transform-origin: right; }
+.sp-stage.is-open .sp-stage-curtain { transform: scaleX(0.07); }
+
 .lichess-embed-container { display: flex; justify-content: center; }
 /* window-framed Lichess board (lichess-embed.js), shared by Clarice + About */
 .lichess-frame{
@@ -3128,18 +3226,27 @@ html.lab-locked .container { z-index: 1001; }
 .live-frame-open:hover { color: var(--accent); }
 .live-frame-body{
   position: relative;
-  height: min(70vh, 680px);
+  height: 52px;   /* a thin strip until launched */
+  transition: height 0.35s var(--ease);
   background:
     repeating-linear-gradient(0deg, transparent 0 22px, rgba(255, 255, 255, 0.015) 22px 23px),
     var(--bg);
 }
+.live-frame-body.is-live { height: min(70vh, 680px); }
+.live-frame-body:has(.live-frame-error) { height: 190px; }
+.live-frame { scroll-margin-top: 8px; }
+.is-nested .live-frame-body { transition: none; }
+@media (prefers-reduced-motion: reduce) { .live-frame-body { transition: none; } }
 .live-frame-launch{
   position: absolute;
   inset: 0;
   width: 100%;
-  display: grid;
-  place-content: center;
-  gap: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: center;
+  justify-content: center;
+  gap: 2px 16px;
   background: none;
   border: 0;
   cursor: pointer;
@@ -3218,8 +3325,9 @@ html.lab-locked .container { z-index: 1001; }
 }
 @keyframes live-end-blink { 50% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .live-frame-end { animation: none; } }
+@media (max-width: 640px) { .live-frame-body:not(.is-live) { min-height: 68px; } }
 /* The tunnel needs room: each level spends ~110px on its header and bar. */
-.live-frame-body[data-live-self] { height: min(94vh, 1200px); }
+.live-frame-body[data-live-self].is-live { height: min(94vh, 1200px); }
 
 /* ---------- home facelift ---------------------------------------------- */
 /* Stats live in the hero now, as one line. */

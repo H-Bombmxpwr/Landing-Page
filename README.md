@@ -27,6 +27,11 @@ circuit-board background.
   detail pages with galleries, GitHub stats and links. All of it comes
   from `static/data/projects.json`. A project can carry a paper, shown
   as a scrollable page-by-page reader with no download (see below).
+  Website projects also carry a small animation taken from the site itself
+  (a gondolier, a seam carver, a playable Peyton Flappy…), built into a
+  different spot on each page: `"showpiece": {"id", "label"}` in
+  `projects.json`, markup and spots in `templates/partials/showpiece.html`,
+  scripts in `static/js/showpieces/`.
 - **Lab:** browser simulations, one at a time with its own URL
   (`/lab/<id>`): a ripple-carry adder, an RC filter, an XY scope, Game of
   Life, Fourier epicycles, a Mandelbrot zoom and more. Each has a short
@@ -151,7 +156,8 @@ redeploys.
 [Yet Another Doom Clone](https://github.com/carlini/js13k2019-yet-another-doom-clone)
 by Nicholas Carlini is vendored under GPL-3.0 in `static/vendor/doom-clone/`
 and embedded through an iframe. The rest of the site is not covered by
-that license.
+that license. [Oswald](https://github.com/googlefonts/OswaldFont) is
+vendored under the SIL Open Font License in `static/vendor/oswald/`.
 
 ## License
 

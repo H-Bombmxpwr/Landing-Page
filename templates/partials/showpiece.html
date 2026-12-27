@@ -1,0 +1,60 @@
+{# A small animation borrowed from the project itself, built into its page.
+   "showpiece": {id, label} in projects.json picks it, js/showpieces/<id>.js runs
+   it, and each one has its own spot: detail.html calls at('<spot>') in each of
+   them and only the matching piece draws. label describes a canvas piece. #}
+{% set spots = {
+    'train': 'above',         'swears': 'header',    'taylor': 'header',
+    'gondolier': 'between',   'poster': 'image',     'carve': 'text',
+    'flappy': 'finale',
+} %}
+{% macro at(spot, project) %}
+{% set piece = project.showpiece %}
+{% if piece and spots[piece.id] == spot %}
+
+{% if piece.id == 'train' %}
+{# the header box below is the track #}
+<div class="sp-train sp-bleed" data-showpiece="train" aria-hidden="true">
+    <p class="sp-train-prompt">$ <span class="sp-train-typed"></span><span class="sp-train-caret"></span></p>
+    <div class="sp-train-track"></div>
+</div>
+
+{% elif piece.id == 'swears' %}
+<div class="sp-swears" data-showpiece="swears" aria-hidden="true">
+    <div class="sp-swears-view"><div class="sp-swears-reel"></div></div>
+    <p class="sp-swears-count"></p>
+</div>
+
+{% elif piece.id == 'taylor' %}
+<div class="sp-taylor" data-showpiece="taylor"><canvas role="img" aria-label="{{ piece.label }}"></canvas></div>
+
+{% elif piece.id == 'gondolier' %}
+<div class="sp-canal sp-bleed" data-showpiece="gondolier">
+    <canvas role="img" aria-label="{{ piece.label }}"></canvas>
+    <p class="sp-canal-caption">Fares pay double.</p>
+</div>
+
+{% elif piece.id == 'poster' %}
+{# laid over the finished poster, which is still there if this can't run #}
+<div class="sp-poster" data-showpiece="poster" data-src="{{ image_url(project.iconImagePath) }}"
+     data-font="{{ url_for('static', filename='vendor/oswald/oswald-medium.woff2') }}">
+    <canvas role="img" aria-label="{{ piece.label }}"></canvas>
+</div>
+
+{% elif piece.id == 'carve' %}
+<figure class="sp-carve" data-showpiece="carve" data-src="{{ image_url('images/projects/personal/image-lab/bender.png') }}">
+    <button type="button" title="Carve it again"><canvas role="img" aria-label="{{ piece.label }}"></canvas></button>
+    <figcaption></figcaption>
+</figure>
+
+{% elif piece.id == 'flappy' %}
+<div class="sp-stage" data-showpiece="flappy" data-head="{{ image_url('images/showpieces/peyton-head.png') }}">
+    <h2 class="sp-stage-sign">Peyton Flappy <span>the show must go on</span></h2>
+    <div class="sp-stage-floor">
+        <canvas tabindex="0" role="application" aria-label="{{ piece.label }}"></canvas>
+        <span class="sp-stage-curtain" aria-hidden="true"></span><span class="sp-stage-curtain" aria-hidden="true"></span>
+    </div>
+</div>
+{% endif %}
+
+{% endif %}
+{% endmacro %}
