@@ -54,6 +54,12 @@
                     <i class="fas fa-external-link-alt"></i>
                     Visit Site
                 </a>
+                {% elif project.hasDownload and project.downloadLink %}
+                {# No live site: the download is the main action, so it leads #}
+                <a href="{{ project.downloadLink }}" target="_blank" rel="noopener noreferrer" class="detail-link-btn primary download">
+                    <i class="fas fa-download"></i>
+                    Download
+                </a>
                 {% endif %}
                 {% for repo in github_repos %}
                 <a href="{{ repo.url }}" target="_blank" rel="noopener noreferrer" class="detail-link-btn github">
@@ -67,7 +73,7 @@
                     Watch Video
                 </a>
                 {% endif %}
-                {% if project.hasDownload and project.downloadLink %}
+                {% if project.hasLive and project.liveLink and project.hasDownload and project.downloadLink %}
                 <a href="{{ project.downloadLink }}" target="_blank" rel="noopener noreferrer" class="detail-link-btn download">
                     <i class="fas fa-download"></i>
                     Download

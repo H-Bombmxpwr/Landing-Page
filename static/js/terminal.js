@@ -774,8 +774,8 @@
         return;
       }
     } else {
-      // priority: live > github > video > download
-      var order = ['live', 'github', 'video', 'download'];
+      // priority: live > download > github > video
+      var order = ['live', 'download', 'github', 'video'];
       for (var i = 0; i < order.length; i++) {
         if (links[order[i]]) { which = order[i]; target = links[which]; break; }
       }

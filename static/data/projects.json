@@ -67,12 +67,12 @@
           "url": "https://github.com/H-Bombmxpwr/SteadyAndroid"
         }
       ],
-      "hasLive": true,
-      "liveLink": "https://h-bombmxpwr.github.io/steady/",
+      "hasLive": false,
+      "liveLink": "",
       "hasVideo": false,
       "videoLink": "",
       "hasDownload": true,
-      "downloadLink": "https://h-bombmxpwr.github.io/steady/",
+      "downloadLink": "https://steady.hxr.life/",
       "showpiece": {
         "id": "steady"
       },
